@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -21,11 +21,11 @@
 <body>
 <main>
   <div class="pv-top">
-    <a class="chip" href="./" id="backLink">→ رجوع للتطبيق</a>
-    <button class="chip" type="button" id="langBtn">English</button>
+    <a class="chip" href="./" id="backLink">← Back to app</a>
+    <button class="chip" type="button" id="langBtn">العربية</button>
   </div>
 
-  <section class="pv-card" id="ar">
+  <section class="pv-card" id="ar" hidden>
     <h2>الخصوصية وإخلاء المسؤولية</h2>
     <p class="muted-note">تطبيق Black Stone Fuel — آخر تحديث: 2026</p>
 
@@ -56,7 +56,7 @@
     <p>قيم السعرات والماكروز والنصايح اليومية والأسبوعية هي <strong>تقديرات معلوماتية عامة للبالغين فقط</strong> وليست نصيحة طبية أو تشخيصًا أو خطة علاجية. ملصق المنتج الغذائي هو المرجع الأدق دايمًا، ولو عندك حالة صحية (مثل السكر أو أمراض الكلى أو اضطرابات الأكل)، استشر طبيبك أو أخصائي التغذية قبل الاعتماد على أي أرقام.</p>
   </section>
 
-  <section class="pv-card" id="en" hidden>
+  <section class="pv-card" id="en">
     <h2>Privacy &amp; Disclaimer</h2>
     <p class="muted-note">Black Stone Fuel — Last updated: 2026</p>
 
@@ -102,7 +102,7 @@ function setLang(l){
   btn.textContent=isAr?"English":"العربية";
   back.textContent=isAr?"→ رجوع للتطبيق":"← Back to app";
 }
-try{const s=JSON.parse(localStorage.getItem("bsfit2")||"{}");setLang(s.lang==="en"?"en":"ar")}catch(e){setLang("ar")}
+try{const s=JSON.parse(localStorage.getItem("bsfit2")||"{}");setLang(s.lang==="ar"?"ar":"en")}catch(e){setLang("en")}
 btn.addEventListener("click",()=>setLang(document.documentElement.lang==="ar"?"en":"ar"));
 </script>
 </body>

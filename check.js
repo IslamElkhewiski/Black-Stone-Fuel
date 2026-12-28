@@ -117,11 +117,28 @@ eval(code + `
   assert(bkpStr.includes("pics"), "Backup should include valid pics when present");
   assert(!JSON.stringify(buildBackup(false)).includes("pics"), "Backup(false) should omit pics");
 
-  // 10. sw.js cache version check
+  // 10. v14 contract checks (sw.js, version badge, default en/ltr, no nagging Cloud AI prompt)
   const swTxt = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-  assert(swTxt.includes("bsfuel-v13"), "sw.js missing bsfuel-v13");
+  assert(swTxt.includes("bsfuel-v14"), "sw.js missing bsfuel-v14");
+  assert(swTxt.includes("SKIP_WAITING"), "sw.js missing SKIP_WAITING message handler");
   assert(swTxt.includes("privacy.html"), "sw.js missing privacy.html precache");
   assert(swTxt.includes("generativelanguage.googleapis.com") && swTxt.includes("openfoodfacts.org"), "sw.js missing API bypass");
+  assert(APP_VERSION === "v14", "APP_VERSION must be v14");
+  assert(/\\d{4}-\\d{2}-\\d{2}\\s+\\d{2}:\\d{2}/.test(APP_BUILD), "APP_BUILD must include date and time");
+  assert(SW_CACHE === "bsfuel-v14", "SW_CACHE must match bsfuel-v14");
+
+  const idxTxt = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  assert(idxTxt.includes('<html lang="en" dir="ltr">'), "index.html must default to en/ltr");
+  assert(idxTxt.includes('id="verInfo"') && idxTxt.includes('id="updBtn"'), "index.html missing version bar / update button");
+
+  const pvTxt = fs.readFileSync(path.join(root, "privacy.html"), "utf8");
+  assert(pvTxt.includes('<html lang="en" dir="ltr">'), "privacy.html must default to en/ltr");
+
+  assert(manifest.lang === "en" && manifest.dir === "ltr", "manifest.webmanifest must default to en/ltr");
+
+  const appTxt = fs.readFileSync(path.join(root, "app.js"), "utf8");
+  assert(!/connect cloud ai|must connect/i.test(appTxt), "app.js should not nag to connect Cloud AI");
+  assert(appTxt.includes("Free Photo Search"), "app.js missing Free Photo Search sheet");
 `);
 
 if (fail.length) {
@@ -129,4 +146,4 @@ if (fail.length) {
   for (const m of fail) console.error(" - " + m);
   process.exit(1);
 }
-console.log("All checks passed (integrity, 166 items, Atwater, units, fry oil, migration, heal, backup security, SW v13)");
+console.log("All checks passed (integrity, 166 items, Atwater, units, fry oil, migration, heal, backup security, SW v14 + Update + Free Photo Search)");

@@ -1,46 +1,48 @@
-# Black Stone Fuel
+# Black Stone Fuel (v14)
 
-Arabic / English calorie tracker PWA for phone, iPad, and computer — 100% standalone with zero backend required.
+English / Arabic calorie tracker PWA for phone, iPad, and computer — **100% standalone**, default **English (`LTR`)** with instant Arabic (`RTL`) toggle, zero backend required.
 
-متتبع سعرات وماكروز عربي / إنجليزي (PWA) للموبايل والآيباد والكمبيوتر — مستقل بالكامل بدون أي سيرفر خارجي.
+متتبع سعرات وماكروز إنجليزي / عربي (PWA) للموبايل والآيباد والكمبيوتر — مستقل بالكامل بدون أي سيرفر خارجي.
+
+## Build Info
+- **Version:** `v14` (`bsfuel-v14`)
+- **Build timestamp:** `2026-12-28 18:47 UTC`
+- **Default language:** English (`en` / `ltr`), preserving any saved Arabic preference.
+- **In-app Update button:** Located right below the language toggle (`v14 · 2026-12-28 18:47 UTC` + `↻ Update`). Checks `./sw.js` live on GitHub Pages with `cache: "no-store"`, sends `SKIP_WAITING` when a newer Service Worker is available, clears old `bsfuel-*` caches, and reloads cleanly.
 
 ## Publish on GitHub Pages
-1. Create a repository and upload every file here, keeping the `icons` and `.github` folders.
+1. Create a repository and upload every file here, keeping the `icons` and `.github` folders (**make sure `icons/1` is deleted**).
 2. **Settings > Pages > Deploy from a branch > `main` / root > Save.**
 3. Open the link GitHub shows.
    - **iPhone / iPad:** Safari > Share > Add to Home Screen.
    - **Android / computer (Chrome, Edge):** menu > Install app.
 
-## Standalone Features (GitHub Pages)
-- Built-in **166-item** bilingual database (116 food items + 50 drink items), US/metric units, daily targets, daily/weekly reports, PDF export, and JSON backup.
-- **Zero-key online lookup (Open Food Facts):** Search packaged foods by name or barcode directly from the browser (`world.openfoodfacts.org`), with automatic barcode scanning from photos where `BarcodeDetector` is supported.
-- **Optional on-device photo AI (Google Gemini API):** Enter your own Google Gemini API key inside the **Saved Data & Settings** dropdown menu (`AI / Photo Lookup`). The key stays **strictly on your device** (`localStorage` key `bsfuel_ai_key`), is **never** committed to GitHub, and is **never** exported in JSON backups. Default model: `gemini-2.5-flash` (configurable).
-- **Privacy & Disclaimer:** Dedicated bilingual page at `privacy.html` linked from the footer.
+## Free Photo Search & Lookup (No API Key Required)
+When you snap or pick a food photo:
+1. **Saved immediately locally** (`bsfuel_pics`) so you never lose it.
+2. **Automatic barcode scan** via native `BarcodeDetector` (when supported) → live zero-key lookup in **Open Food Facts**.
+3. If no barcode is detected, opens the **Free Photo Search** sheet:
+   - **Search Open Food Facts (Free):** Search packaged food products by name or barcode directly inside the app.
+   - **Share Photo to Google Lens:** Uses the Web Share API (`navigator.share({ files })`) on mobile where supported, plus quick links to **Google Lens**, **Google Images**, and **Bing Visual Search**.
+   - **Log Manually:** Keeps your photo attached to the item.
+4. **Optional Gemini AI key:** Tucked neatly inside the **Saved data & settings** dropdown (never required). Stored strictly on your device (`localStorage`: `bsfuel_ai_key`), never committed to GitHub, and never exported in JSON backups.
 
 ## Architecture
-- `index.html`: App shell, embedded logos, Google Fonts, jsPDF CDN, footer link to `privacy.html`, and references to `style.css`, `manifest.webmanifest`, and `app.js`.
-- `app.js`: All app logic, 166-item food/drink database, calorie & macro math, `localStorage` persistence & migration (`bsfit` -> `bsfit2`), collapsible Saved Data menu, Open Food Facts search/barcode lookup, and optional local Gemini REST photo/dish analysis.
-- `style.css`: Responsive dark/gold theme with RTL/LTR support and collapsible dropdown menu styling.
-- `sw.js`: Service Worker (`bsfuel-v13`) with `install` precache of the local app shell (including `privacy.html`), `activate` cleanup of old `bsfuel-*` caches, Stale-While-Revalidate for local GET requests, and network-only bypass for external API calls (`generativelanguage.googleapis.com`, `openfoodfacts.org`).
-- `check.js`: Zero-dependency integrity, nutrition (Atwater), conversion, healing, migration, and security test suite run automatically by `.github/workflows/check.yml`.
+- `index.html`: App shell (`lang="en" dir="ltr"`), language/unit toggles, compact `v14` version & `↻ Update` bar, embedded logos, Google Fonts, jsPDF CDN, and footer link to `privacy.html`.
+- `app.js`: All app logic, 166-item bilingual catalog, calorie/macro math, `localStorage` persistence & migration (`bsfit` -> `bsfit2`), collapsible Saved Data menu, Free Photo Search sheet, Open Food Facts lookup, optional Gemini REST helper, and `checkForUpdate()`.
+- `style.css`: Responsive dark/gold theme with RTL/LTR support, collapsible dropdown menu, and version bar styling.
+- `sw.js`: Service Worker (`bsfuel-v14`) with `install` precache (including `privacy.html`), `activate` cleanup of old `bsfuel-*` caches, `SKIP_WAITING` message handler, Stale-While-Revalidate for local GET requests, and network-only bypass for external API calls.
+- `privacy.html`: Bilingual Privacy & Disclaimer page defaulting to English (`en` / `ltr`) with AR/EN toggle.
+- `check.js`: Zero-dependency integrity, nutrition (Atwater), conversion, healing, migration, backup security, and v14 contract suite run by `.github/workflows/check.yml`.
 
 ## Verify Locally
 ```bash
-node check.js
 node --check app.js
 node --check sw.js
+node check.js
 ```
 
-## Data, Backup & Accuracy
+## Data & Accuracy
 - Data stays in this browser (`localStorage`: `bsfit2`, automatic recovery copies `bsfit2_prev` / `bsfit2_day`, and custom item photos `bsfuel_pics`).
-- **Backup (`blackstone-fuel.json`)** optionally includes custom photos (`pics`) while remaining backward-compatible with older backups. Your Gemini API key (`bsfuel_ai_key`) is **never** exported.
+- **Backup (`blackstone-fuel.json`)** optionally includes custom photos (`pics`) and **never** exports `bsfuel_ai_key`.
 - Calorie values are approximate; the product label is the reference. Not medical advice. See `privacy.html`.
-
----
-
-## ملخص سريع بالعربي
-- **بحث وباركود مجاني بدون مفتاح:** عبر **Open Food Facts** (وقراءة الباركود من الصور لو المتصفح بيدعم `BarcodeDetector`) + قاعدة البيانات المدمجة (166 صنف).
-- **تحليل صور بالذكاء الاصطناعي (اختياري):** حط مفتاح **Google Gemini API** الخاص بيك من القائمة المنسدلة «البيانات المحفوظة والإعدادات». المفتاح بيتحفظ في `localStorage` على جهازك فقط ومش بيتصدر في النسخة الاحتياطية ولا بيتكتب في الكود.
-- **الخصوصية وإخلاء المسؤولية:** صفحة `privacy.html` ثنائية اللغة ومتاحة أوفلاين من الفوتر.
-- **إصدار الكاش:** `bsfuel-v13` (بيكاش كل ملفات التطبيق المحلية بما فيها `privacy.html` ويمسح نسخ `bsfuel-*` القديمة).
-- **الفحص:** شغّل `node check.js` للتأكد من سلامة الكود والأصناف والحسابات والأمان.

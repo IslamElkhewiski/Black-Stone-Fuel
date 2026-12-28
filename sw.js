@@ -1,4 +1,4 @@
-const C = "bsfuel-v13";
+const C = "bsfuel-v14";
 const PRECACHE = [
   "./",
   "./index.html",
@@ -57,4 +57,8 @@ self.addEventListener("fetch", e => {
       return net;
     })
   );
+});
+
+self.addEventListener("message", e => {
+  if (e.data && e.data.type === "SKIP_WAITING") self.skipWaiting();
 });
