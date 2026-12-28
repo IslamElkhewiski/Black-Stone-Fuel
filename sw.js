@@ -1,4 +1,4 @@
-const C = "bsfuel-v16";
+const C = "bsfuel-v18";
 const PRECACHE = [
   "./",
   "./index.html",

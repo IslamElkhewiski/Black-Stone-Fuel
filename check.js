@@ -119,14 +119,14 @@ eval(code + `
 
   // 10. v14 contract checks (sw.js, version badge, default en/ltr, no nagging Cloud AI prompt)
   const swTxt = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-  assert(swTxt.includes("bsfuel-v16"), "sw.js missing bsfuel-v16");
+  assert(swTxt.includes("bsfuel-v18"), "sw.js missing bsfuel-v18");
   assert(swTxt.includes("SKIP_WAITING"), "sw.js missing SKIP_WAITING message handler");
   assert(swTxt.includes("privacy.html"), "sw.js missing privacy.html precache");
   assert(swTxt.includes("openfoodfacts.org"), "sw.js missing openfoodfacts.org bypass");
   assert(!swTxt.includes("generativelanguage.googleapis.com"), "sw.js must not reference Gemini API");
-  assert(APP_VERSION === "v16", "APP_VERSION must be v14");
+  assert(APP_VERSION === "v18", "APP_VERSION must be v14");
   assert(/\\d{4}-\\d{2}-\\d{2}\\s+\\d{2}:\\d{2}/.test(APP_BUILD), "APP_BUILD must include date and time");
-  assert(SW_CACHE === "bsfuel-v16", "SW_CACHE must match bsfuel-v16");
+  assert(SW_CACHE === "bsfuel-v18", "SW_CACHE must match bsfuel-v18");
 
   const idxTxt = fs.readFileSync(path.join(root, "index.html"), "utf8");
   assert(idxTxt.includes('<html lang="en" dir="ltr">'), "index.html must default to en/ltr");
@@ -143,6 +143,50 @@ eval(code + `
   assert(!appTxt.includes("bsfuel_ai_key"), "app.js must not contain bsfuel_ai_key");
   assert(!appTxt.includes("generativelanguage.googleapis.com"), "app.js must not contain Gemini API endpoint");
   assert(!appTxt.includes("aistudio.google.com"), "app.js must not contain AI Studio prompt");
+  // 12. v18 photo-search & Open Food Facts helper tests
+  assert(isBarcode("6223001870123") === true, "isBarcode should accept 13-digit EAN");
+  assert(isBarcode("12345678") === true, "isBarcode should accept 8-digit EAN");
+  assert(isBarcode("chicken breast") === false, "isBarcode should reject text");
+  assert(buildOffBarcodeUrl("6223001870123").includes("/api/v2/product/6223001870123.json"), "buildOffBarcodeUrl invalid");
+  const sUrl = buildOffSearchUrl("greek yogurt");
+  assert(sUrl.includes("search_terms=greek%20yogurt") && sUrl.includes("page_size=12") && sUrl.includes("image_small_url"), "buildOffSearchUrl invalid: " + sUrl);
+
+  const mp1 = mapOffProduct({ product_name: "Greek Yogurt", brands: "Danone", code: "12345678", serving_size: "170 g", nutriments: { "energy-kcal_100g": 59, proteins_100g: 10, carbohydrates_100g: 3.6, fat_100g: 0.4 } });
+  assert(mp1 && mp1.k === 59 && mp1.p === 10 && mp1.pc === 170 && mp1.en.includes("Danone"), "mapOffProduct kcal test failed");
+
+  
+  // Per-1g, per-100g, and per-serving/bag parsing assertions
+  assert(mp1.per1 && mp1.per1.k === 0.59 && mp1.per1.p === 0.1, "mapOffProduct per1 failed");
+  assert(mp1.per100 && mp1.per100.k === 59 && mp1.perSrv && mp1.perSrv.g === 170 && Math.abs(mp1.perSrv.k - 100.3) < 0.2, "mapOffProduct perSrv failed");
+  const mpSq = mapOffProduct({ product_name: "Chips", serving_quantity: 28, nutriments: { "energy-kcal_100g": 500, proteins_100g: 7, carbohydrates_100g: 50, fat_100g: 30 } });
+  assert(mpSq && mpSq.srvG === 28 && mpSq.perSrv.k === 140 && mpSq.per1.k === 5, "mapOffProduct serving_quantity parsing failed");
+  const mpKj = mapOffProduct({ product_name: "Juice", nutriments: { energy_100g: 418.4, proteins_100g: 0, carbohydrates_100g: 25, fat_100g: 0 } });
+  assert(mpKj && Math.abs(mpKj.k - 100) < 0.2, "mapOffProduct kJ->kcal fallback failed");
+
+  const mpBad = mapOffProduct({ product_name: "Broken", nutriments: { "energy-kcal_100g": "not-a-num", proteins_100g: null } });
+  assert(mpBad === null, "mapOffProduct should return null for empty/NaN nutriments");
+  assert(mapOffProduct(null) === null, "mapOffProduct should handle null safely");
+
+  const lrEn = localSearch("chicken");
+  const lrAr = localSearch("فراخ");
+  assert(lrEn.length > 0 && lrAr.length > 0, "localSearch must match both EN and AR items");
+
+  for (const idOrAct of ['id="offq"', 'data-a="offGo"', 'btn("shareLens"', 'data-a="pickAny"', 'btn("fbManual"', 'btn("openOff"', 'class="bcfile"', 'id="savePhotoLink"', 'id="fbPrevImg"']) {
+    assert(appTxt.includes(idOrAct), "app.js missing photo-search hook: " + idOrAct);
+  }
+
+  // 11. v17 font & anti-clipping assertions
+  assert(idxTxt.includes("family=Inter") && idxTxt.includes("IBM+Plex+Sans+Arabic"), "index.html must load Inter and IBM Plex Sans Arabic");
+  assert(pvTxt.includes("family=Inter") && pvTxt.includes("IBM+Plex+Sans+Arabic"), "privacy.html must load Inter and IBM Plex Sans Arabic");
+  const cssTxt = fs.readFileSync(path.join(root, "style.css"), "utf8");
+  assert(cssTxt.includes("tabular-nums"), "style.css missing tabular-nums");
+  for (const oldF of ["Playfair Display", "Tinos", "Amiri"]) {
+    assert(!idxTxt.includes(oldF), "index.html still references old font: " + oldF);
+    assert(!pvTxt.includes(oldF), "privacy.html still references old font: " + oldF);
+    assert(!cssTxt.includes(oldF), "style.css still references old font: " + oldF);
+    assert(!appTxt.includes(oldF), "app.js still references old font: " + oldF);
+  }
+
   assert(appTxt.includes("syncUpCard"), "app.js missing syncUpCard()");
 `);
 
@@ -151,4 +195,4 @@ if (fail.length) {
   for (const m of fail) console.error(" - " + m);
   process.exit(1);
 }
-console.log("All checks passed (integrity, 166 items, Atwater, units, fry oil, migration, heal, backup security, SW v16 + Zero-Key Photo Helper + Pill Update Card)");
+console.log("All checks passed (integrity, 166 items, Atwater, units, fry oil, migration, heal, backup security, SW v18 + Photo Search Fix + Open Food Facts Parser)");
