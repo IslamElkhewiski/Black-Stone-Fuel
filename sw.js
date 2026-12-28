@@ -1,4 +1,4 @@
-const C = "bsfuel-v15";
+const C = "bsfuel-v16";
 const PRECACHE = [
   "./",
   "./index.html",
@@ -14,7 +14,6 @@ const PRECACHE = [
 ];
 
 const NO_CACHE_HOSTS = [
-  "generativelanguage.googleapis.com",
   "openfoodfacts.org"
 ];
 

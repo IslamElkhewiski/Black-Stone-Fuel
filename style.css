@@ -103,7 +103,7 @@ html[dir=rtl] .up-card{background:linear-gradient(240deg,rgba(140,100,32,.34) 0%
 .up-ref.spinning svg{animation:bsSpin .85s linear infinite}
 .up-ref:disabled{opacity:.75;cursor:wait}
 @keyframes bsSpin{to{transform:rotate(360deg)}}
-.up-ctrls{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,.08);flex-wrap:nowrap}
+.up-ctrls{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,.08);flex-wrap:nowrap}
 .seg{display:inline-flex;background:rgba(8,9,10,.7);border:1px solid rgba(217,169,65,.25);border-radius:999px;padding:2px;flex:none}
 .seg button{width:auto;min-height:28px;margin:0;padding:3px 9px;border:0;border-radius:999px;background:transparent;color:var(--mute);font:700 .74rem/1 'Tinos','Times New Roman',Amiri,serif;cursor:pointer;white-space:nowrap}
 .seg button.on{background:linear-gradient(145deg,#ffedb8,#d9a941 65%,#9c7022);color:#15100a}

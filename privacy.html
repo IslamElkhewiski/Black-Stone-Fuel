@@ -27,64 +27,50 @@
 
   <section class="pv-card" id="ar" hidden>
     <h2>الخصوصية وإخلاء المسؤولية</h2>
-    <p class="muted-note">تطبيق Black Stone Fuel — آخر تحديث: 2026</p>
+    <p class="muted-note">تطبيق Black Stone Fuel — الإصدار v16</p>
 
     <h3>1. تخزين البيانات محليًا فقط</h3>
-    <p>كل بياناتك (الأهداف، الوجبات اليومية، الخطط، والنسخ الاحتياطية التلقائية) بتتحفظ داخل متصفحك فقط عبر <code>localStorage</code> تحت المفاتيح <code>bsfit2</code> ونسخ الأمان <code>bsfit2_prev</code> / <code>bsfit2_day</code>، وصور الأصناف الشخصية تحت <code>bsfuel_pics</code>.</p>
+    <p>كل بياناتك (الأهداف، الوجبات اليومية، الخطط، والنسخ الاحتياطية التلقائية) بتتحفظ داخل متصفحك فقط عبر <code>localStorage</code> تحت <code>bsfit2</code> ونسخ الأمان <code>bsfit2_prev</code> / <code>bsfit2_day</code>، وصور الأصناف الشخصية تحت <code>bsfuel_pics</code>.</p>
 
-    <h3>2. بدون سيرفر للمطوّر وبدون تتبّع</h3>
-    <p>التطبيق بيشتغل مباشرة كصفحة ثابتة (Static PWA). مفيش أي سيرفر خاص بالمطوّر بيستلم وجباتك أو وزنك أو صورك أو أي إحصائيات استخدام أو ملفات تتبّع (Tracking/Analytics).</p>
+    <h3>2. بدون سيرفر وبدون مفاتيح API</h3>
+    <p>التطبيق بيشتغل مباشرة كصفحة ثابتة (Static PWA) بدون أي تسجيل دخول أو سيرفر أو مفاتيح API أو أدوات تتبّع (Tracking/Analytics).</p>
 
-    <h3>3. مفتاح Google Gemini API (اختياري)</h3>
+    <h3>3. الطلبات الخارجية</h3>
     <ul>
-      <li>لو قررت تستخدم تحليل صور الوجبات بالذكاء الاصطناعي، بتضيف مفتاح <strong>Gemini API</strong> الخاص بيك من جوه قائمة «البيانات المحفوظة والإعدادات».</li>
-      <li>المفتاح بيتحفظ على جهازك فقط في <code>localStorage</code> تحت <code>bsfuel_ai_key</code>، ومش بيتبعت لأي جهة غير <code>generativelanguage.googleapis.com</code> وقت ما تطلب تحليل صورة أو وصف وجبة.</li>
-      <li>المفتاح <strong>لا يتم تصديره أبدًا</strong> داخل ملف النسخة الاحتياطية <code>blackstone-fuel.json</code>، وتقدر تمسحه بضغطة واحدة في أي وقت.</li>
+      <li><strong>Open Food Facts (<code>openfoodfacts.org</code>):</strong> بيُستخدم فقط لما تبحث بالاسم أو الباركود أونلاين (مجاني تمامًا).</li>
+      <li><strong>Google Lens (عند اختيارك):</strong> لو ضغطت على زرار البحث بالصورة، التطبيق بيفتح شيت المشاركة على موبايلك أو يفتح موقع <code>lens.google.com</code> في تاب جديد.</li>
+      <li><strong>Google Fonts و jsPDF CDN:</strong> لتحميل الخطوط ومكتبة تصدير PDF.</li>
     </ul>
 
-    <h3>4. الطلبات الخارجية</h3>
-    <ul>
-      <li><strong>Open Food Facts (<code>openfoodfacts.org</code>):</strong> بيُستخدم فقط لما تختار البحث بالاسم أو الباركود أونلاين (مجاني بدون مفتاح).</li>
-      <li><strong>Google Fonts و jsPDF CDN:</strong> لتحميل الخطوط ومكتبة تصدير ملفات PDF.</li>
-      <li>لا يتم تخزين استجابات الـ API الخارجية داخل كاش الـ Service Worker.</li>
-    </ul>
+    <h3>4. النسخ الاحتياطي</h3>
+    <p>تقدر تصدّر بياناتك في ملف <code>blackstone-fuel.json</code> (مع صور الأصناف الشخصية في <code>bsfuel_pics</code>) وتستوردها على أي جهاز تاني.</p>
 
-    <h3>5. النسخ الاحتياطي</h3>
-    <p>تقدر تصدّر بياناتك في ملف JSON (<code>blackstone-fuel.json</code>) مع اختيار تضمين صور الأصناف الشخصية (<code>bsfuel_pics</code>) لنقلها لجهاز تاني. استيراد ملف نسخة احتياطية بيستبدل البيانات الحالية بعد التحقق منها وتنظيفها تلقائيًا.</p>
-
-    <h3>6. إخلاء المسؤولية الغذائية والطبية</h3>
-    <p>قيم السعرات والماكروز والنصايح اليومية والأسبوعية هي <strong>تقديرات معلوماتية عامة للبالغين فقط</strong> وليست نصيحة طبية أو تشخيصًا أو خطة علاجية. ملصق المنتج الغذائي هو المرجع الأدق دايمًا، ولو عندك حالة صحية (مثل السكر أو أمراض الكلى أو اضطرابات الأكل)، استشر طبيبك أو أخصائي التغذية قبل الاعتماد على أي أرقام.</p>
+    <h3>5. إخلاء المسؤولية الغذائية والطبية</h3>
+    <p>قيم السعرات والماكروز هي <strong>تقديرات معلوماتية عامة للبالغين فقط</strong> وليست نصيحة طبية أو تشخيصًا. ملصق المنتج الغذائي هو المرجع الأدق دايمًا.</p>
   </section>
 
   <section class="pv-card" id="en">
     <h2>Privacy &amp; Disclaimer</h2>
-    <p class="muted-note">Black Stone Fuel — Last updated: 2026</p>
+    <p class="muted-note">Black Stone Fuel — v16</p>
 
     <h3>1. Local-Only Storage</h3>
-    <p>All your data (targets, daily meals, plans, and automatic recovery backups) is stored strictly inside your browser using <code>localStorage</code> (<code>bsfit2</code>, <code>bsfit2_prev</code>, <code>bsfit2_day</code>, and custom item photos in <code>bsfuel_pics</code>).</p>
+    <p>All your data (targets, daily meals, plans, and automatic recovery backups) stays strictly inside your browser via <code>localStorage</code> (<code>bsfit2</code>, <code>bsfit2_prev</code>, <code>bsfit2_day</code>, and custom item photos in <code>bsfuel_pics</code>).</p>
 
-    <h3>2. No Developer Server or Tracking</h3>
-    <p>This app runs as a static Progressive Web App. There is no developer backend, no cloud account, and no tracking or analytics collecting your meals, body weight, or photos.</p>
+    <h3>2. No Server, No Accounts, No API Keys</h3>
+    <p>This app runs as a static Progressive Web App with zero backend, zero login, zero API keys, and zero analytics or tracking.</p>
 
-    <h3>3. Optional Google Gemini API Key</h3>
+    <h3>3. External Requests</h3>
     <ul>
-      <li>If you choose to enable AI meal photo analysis, you enter your own <strong>Google Gemini API key</strong> inside the Saved Data &amp; Settings menu.</li>
-      <li>The key stays strictly on your device (<code>localStorage</code> key <code>bsfuel_ai_key</code>) and is sent only to <code>generativelanguage.googleapis.com</code> when you explicitly request photo or dish analysis.</li>
-      <li>Your API key is <strong>never exported</strong> in <code>blackstone-fuel.json</code> backups and can be cleared in one tap at any time.</li>
+      <li><strong>Open Food Facts (<code>openfoodfacts.org</code>):</strong> Called only when you search by product name or barcode online (free, no key needed).</li>
+      <li><strong>Google Lens (optional user action):</strong> When you tap the photo search button, the app opens your phone's share sheet or opens <code>lens.google.com</code> in a new tab.</li>
+      <li><strong>Google Fonts &amp; jsPDF CDN:</strong> Used for typography and client-side PDF export.</li>
     </ul>
 
-    <h3>4. External Requests</h3>
-    <ul>
-      <li><strong>Open Food Facts (<code>openfoodfacts.org</code>):</strong> Called only when you search by product name or barcode online (free, no API key required).</li>
-      <li><strong>Google Fonts &amp; jsPDF CDN:</strong> Used for typography and client-side PDF generation.</li>
-      <li>External API responses are never cached by the Service Worker.</li>
-    </ul>
+    <h3>4. Backups</h3>
+    <p>You can export your data as <code>blackstone-fuel.json</code> (including custom photos from <code>bsfuel_pics</code>) and restore it on another device.</p>
 
-    <h3>5. Backups</h3>
-    <p>You can export your data as <code>blackstone-fuel.json</code> (optionally including custom photos from <code>bsfuel_pics</code>). Importing a backup validates and repairs the data with <code>heal()</code> before replacing current entries.</p>
-
-    <h3>6. Nutrition &amp; Medical Disclaimer</h3>
-    <p>All calorie, macro, and advice figures are <strong>general informational estimates for adults only</strong> and do not constitute medical advice, diagnosis, or treatment. Always treat the product nutrition label as the primary reference, and consult a doctor or registered dietitian if you have conditions such as diabetes, kidney disease, or specific dietary needs.</p>
+    <h3>5. Nutrition &amp; Medical Disclaimer</h3>
+    <p>All calorie, macro, and advice figures are <strong>general informational estimates for adults only</strong> and do not constitute medical advice. Always treat the product nutrition label as the primary reference.</p>
   </section>
 
   <footer dir="ltr" style="text-align:center;margin-top:auto;padding:20px 0 6px;opacity:.85;font-size:12px;line-height:1.7">

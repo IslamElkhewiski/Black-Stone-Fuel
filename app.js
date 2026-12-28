@@ -1,14 +1,8 @@
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";"),n=v=>Math.max(0,+v||0),R=Math.round;
 const day=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.toLocaleDateString("en-CA")};
 let S={units:"us",v:2,kg:0,lang:"en",target:0,sex:"male",days:{}},step="home",date=day(),D=null,busy=0,src=[],undo=null,offRes=[],offErr="",fbPrev="";
-const APP_VERSION="v15",APP_BUILD="2026-12-28 18:57 UTC",APP_BUILD_ISO="2026-12-28T18:57:00Z",SW_CACHE="bsfuel-v15",LAST_CHECK_STORE="bsfuel_last_check";
-let upState="ok";
-const AI_KEY_STORE="bsfuel_ai_key",AI_MODEL_STORE="bsfuel_ai_model",AI_DEFAULT_MODEL="gemini-2.5-flash";
-const getAiKey=()=>{try{return (localStorage.getItem(AI_KEY_STORE)||"").trim()}catch(e){return""}};
-const setAiKey=k=>{try{const v=String(k||"").trim();v?localStorage.setItem(AI_KEY_STORE,v):localStorage.removeItem(AI_KEY_STORE)}catch(e){}};
-const clearAiKey=()=>{try{localStorage.removeItem(AI_KEY_STORE)}catch(e){}};
-const getAiModel=()=>{try{return (localStorage.getItem(AI_MODEL_STORE)||AI_DEFAULT_MODEL).trim()||AI_DEFAULT_MODEL}catch(e){return AI_DEFAULT_MODEL}};
-const setAiModel=m=>{try{localStorage.setItem(AI_MODEL_STORE,String(m||"").trim()||AI_DEFAULT_MODEL)}catch(e){}};
+const APP_VERSION="v16",APP_BUILD="2026-12-28 19:30 UTC",APP_BUILD_ISO="2026-12-28T19:30:00Z",SW_CACHE="bsfuel-v16",LAST_CHECK_STORE="bsfuel_last_check";
+let upState="ok",localRes=[];
 const isOnline=()=>typeof navigator==="undefined"?true:navigator.onLine!==false;
 const validPic=v=>/^data:image\/jpeg;base64,[\w+\/=]+$/.test(v);
 const buildBackup=(withPics=true)=>{const out=JSON.parse(JSON.stringify(S));if(withPics&&Object.keys(PICS).length){const cleanPics={};for(const k in PICS)if(validPic(PICS[k]))cleanPics[k]=PICS[k];if(Object.keys(cleanPics).length)out.pics=cleanPics}delete out.aiKey;delete out.apiKey;delete out.geminiKey;return out};
@@ -63,21 +57,47 @@ if(w=="qty"&&x)return`${dots(1)}${back("item")}<h2 style="text-align:center"><sp
 if(w=="end")return`${back("more")}${D.kind=="food"&&needsCook()?`<h2>${T("طريقة السوا إيه؟","How was it cooked?")}</h2><div>${Object.entries(COOK).map(([k,v])=>btn("cook",T(...v),"chip "+(D.cook==k?"on":""),k)).join("")}</div>${D.cook=="fry"&&!D.tray.some(isFat)?`<p class="warn">${T("ما ضفتش زيت، فهقدّره بـ10% من وزن أول صنف. الأدق تضيفه من الإضافات.","No oil added, so it is estimated at 10% of the first item’s weight. Adding it yourself is more accurate.")}</p>`:""}`:""}<h2>${T("اتخلط مع بعضه؟","Was it mixed together?")}</h2>${btn("mix",T("أيوه","Yes"),"chip "+(D.mix=="yes"?"on":""),"yes")}${btn("mix",T("لا","No"),"chip "+(D.mix=="no"?"on":""),"no")}${btn("w",T("الملخص","Summary"),"go","sum")}${total}`;
 if(w=="sum")return`${dots(3)}${back("end")}<h2>${T("الملخص","Summary")}</h2>${expand().map(y=>`<div class="row">${esc(line(y))}</div>`).join("")}${D.kind=="drink"&&D.at<0?`<div class="cupbox"><p>${T("شربت الكوباية دي كام مرة النهارده؟","How many of this cup today?")}</p>${btn("cups","−","chip",-1)}<b>☕ ${D.cups||1}</b>${btn("cups","+","chip",1)}<p>${T("الإجمالي","Total")}: <b>${R(t.k*(D.cups||1))}</b> ${T("سعرة","kcal")}</p></div>`:""}${total}${btn("lsave",T("ضيفه ليومي ✓","Add to my day ✓"),"go")}`;
 return`${dots(2)}<h2>${T("اختياراتك","Your items")}</h2>${chosen()}<h2>${T("في إضافات تانية؟","Any additions?")}</h2><div class="two">${btn("w",T("نعم","Yes"),"go","cat")}${btn("w",T("لا","No"),"go","end")}</div>${total}`}
-async function blobToB64(blob){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const s=String(r.result||"");res(s.includes(",")?s.split(",")[1]:s)};r.onerror=rej;r.readAsDataURL(blob)})}
 async function makeThumbDataUrl(file){const u=URL.createObjectURL(await toJpeg(file)),im=new Image();im.src=u;await im.decode();const c=document.createElement("canvas"),m=Math.min(im.width,im.height);c.width=c.height=160;c.getContext("2d").drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,160,160);URL.revokeObjectURL(u);return c.toDataURL("image/jpeg",.8)}
 async function scanBarcodeFromFile(file){try{if(!("BarcodeDetector"in window))return null;const det=new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e","code_128"]}),bm=await createImageBitmap(file),res=await det.detect(bm);bm.close?.();return res&&res[0]&&res[0].rawValue?String(res[0].rawValue):null}catch(e){return null}}
 function mapOffProduct(p){if(!p||!p.nutriments)return null;const nu=p.nutriments,kcal=n(nu["energy-kcal_100g"]??(nu.energy_100g?nu.energy_100g/4.184:0)),pr=n(nu.proteins_100g),ca=n(nu.carbohydrates_100g),fa=n(nu.fat_100g);if(!kcal&&!pr&&!ca&&!fa)return null;const nm=String(p.product_name_ar||p.product_name||p.generic_name||"Product").trim(),en=String(p.product_name_en||p.product_name||nm).trim(),br=String(p.brands||"").split(",")[0].trim(),srv=parseFloat(String(p.serving_size||""))||0;return{ar:br?`${nm} (${br})`:nm,en:br?`${en} (${br})`:en,k:R(kcal*10)/10,p:R(pr*10)/10,c:R(ca*10)/10,f:R(fa*10)/10,d:1,pc:srv>0?srv:100,u:"g",code:String(p.code||"")}}
 async function offBarcode(code){if(!isOnline())throw{code:"offline"};const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json`);if(!r.ok)throw{code:"http_"+r.status};const j=await r.json();if(!j||j.status!==1||!j.product)throw{code:"not_found"};const x=mapOffProduct(j.product);if(!x)throw{code:"not_found"};return x}
 async function offSearch(q){if(!isOnline())throw{code:"offline"};const r=await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=8&fields=code,product_name,product_name_ar,product_name_en,brands,nutriments,serving_size`);if(!r.ok)throw{code:"http_"+r.status};const j=await r.json();return(j.products||[]).map(mapOffProduct).filter(Boolean).slice(0,8)}
-async function askGemini(prompt,imgBlob){if(!isOnline())throw{code:"offline"};const key=getAiKey();if(!key)throw{code:"nokey"};const model=getAiModel(),parts=[{text:prompt}];if(imgBlob){const b64=await blobToB64(await toJpeg(imgBlob));parts.push({inline_data:{mime_type:"image/jpeg",data:b64}})}const url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:"application/json",temperature:0.2}})});if(!r.ok){if(r.status===400||r.status===403)throw{code:"bad_key"};if(r.status===429)throw{code:"rate_limited"};throw{code:"http_"+r.status}}const j=await r.json(),txt=j?.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"";return parse(txt)}
 function openFallback(file,targetAt){fbPrev="";D.fbTarget=targetAt;D.fbFile=file;if(file)makeThumbDataUrl(file).then(u=>{fbPrev=u;D.pendingPic=u;if(D&&D.stage=="photo_fallback")render()}).catch(()=>{});D.stage="photo_fallback";step="build";render()}
-function one(img,at){const q=(D.own||"").trim(),ci=D.c||0;if(!img&&!q)return say(T("اكتب اسم الصنف.","Type a name."));if(!isOnline())return say(T("إنت أوفلاين دلوقتي. استخدم القايمة المدمجة أو أدخل الأرقام يدويًا.","You are offline. Use the built-in list or enter numbers manually."));
-if(img&&!getAiKey()){work(T("بفحص الصورة عن باركود…","Checking photo for barcode…"),async d=>{const bc=await scanBarcodeFromFile(img);if(bc){try{const x=part(await offBarcode(bc));x.qty=START[x.u];x.cat=ci;const old=d.tray[at];if(old){x.qty=old.qty;x.u=old.u;d.tray[at]=x}else d.tray.push(x);d.cur=old?at:d.tray.length-1;d.w="qty";d.own="";say(T(`اتلاقى بالباركود (${bc}). اكتب الكمية.`,`Found by barcode (${bc}). Set the amount.`));return}catch(e){}}openFallback(img,at)});return}
-if(!img&&!getAiKey()){D.offQ=q;D.stage="off";offRes=[];offErr="";runOffSearch(q);render();return}
-work(T("بحلل الصنف عبر Gemini…","Analyzing with Gemini…"),async d=>{const raw=await askGemini(`Identify this ${d.kind} item ${img?"from the photo (read nutrition label if visible, brand, portion)":"named: "+q}. Return ONLY JSON {"name_ar":"Arabic name","name_en":"English name","kcal":kcal per 100g,"protein":protein g per 100g,"carbs":carbs g per 100g,"fat":fat g per 100g,"grams":estimated serving grams,"notes":"short note","u":"g|ml|tsp|tbsp|cup|piece"}`,img);
-const x=part({ar:raw.name_ar||raw.ar||raw.name_en,en:raw.name_en||raw.en||raw.name_ar,k:raw.kcal??raw.k,p:raw.protein??raw.p,c:raw.carbs??raw.c,f:raw.fat??raw.f,d:1,pc:raw.grams||raw.pc||100,u:raw.u||"g"});
-if(!x.en||x.en=="undefined")throw{code:"invalid_json"};x.qty=START[x.u];x.cat=ci;const old=d.tray[at];if(old){x.qty=old.qty;x.u=old.u;d.tray[at]=x}else d.tray.push(x);d.cur=old?at:d.tray.length-1;d.w="qty";d.own="";say(T("اتضاف. راجع الأرقام واكتب الكمية.","Added. Check values and set amount."))})}
-async function runOffSearch(q){q=String(q||"").trim();if(!q)return;if(!isOnline()){offErr=T("إنت أوفلاين. جرّب لما النت يرجع.","You are offline. Try again when online.");render();return}offErr="";offRes=[];say(T("بدوّر في Open Food Facts…","Searching Open Food Facts…"));try{const isCode=/^\d{8,14}$/.test(q);offRes=isCode?[await offBarcode(q)]:await offSearch(q);if(!offRes.length)offErr=T("مفيش نتائج. جرّب كلمة تانية.","No results found. Try another keyword.");say("")}catch(e){offErr=why(e);say("")}render()}
+function localSearch(q){
+  const term=String(q||"").trim().toLowerCase();
+  if(!term)return[];
+  const out=[];
+  for(const kind in CAT)for(const c of CAT[kind])for(const x of c.items){
+    if(x.en.toLowerCase().includes(term)||x.ar.includes(term))out.push({...x,local:1,kind});
+  }
+  return out.slice(0,8);
+}
+function one(img,at){
+  const q=(D.own||"").trim(),ci=D.c||0;
+  if(!img&&!q)return say(T("اكتب اسم الصنف.","Type a name."));
+  if(img){
+    work(T("بفحص الصورة…","Checking photo…"),async d=>{
+      if(isOnline()){
+        const bc=await scanBarcodeFromFile(img);
+        if(bc){
+          try{
+            const x=part(await offBarcode(bc));
+            x.qty=START[x.u];x.cat=ci;
+            const old=d.tray[at];
+            if(old){x.qty=old.qty;x.u=old.u;d.tray[at]=x}else d.tray.push(x);
+            d.cur=old?at:d.tray.length-1;d.w="qty";d.own="";
+            say(T(`اتلاقى بالباركود (${bc}). اكتب الكمية.`,`Found by barcode (${bc}). Set the amount.`));
+            return;
+          }catch(e){}
+        }
+      }
+      openFallback(img,at);
+    });
+    return;
+  }
+  D.offQ=q;D.stage="off";offRes=[];localRes=[];offErr="";localRes=localSearch(q);runOffSearch(q);render();
+}
+async function runOffSearch(q){q=String(q||"").trim();if(!q)return;localRes=localSearch(q);offErr="";offRes=[];if(!isOnline()){if(!localRes.length)offErr=T("إنت أوفلاين. جرّب لما النت يرجع.","Offline. Try again when connected.");render();return}say(T("بدوّر…","Searching…"));try{const isCode=/^\d{8,14}$/.test(q);offRes=isCode?[await offBarcode(q)]:await offSearch(q);if(!offRes.length&&!localRes.length)offErr=T("مفيش نتائج. جرّب كلمة تانية.","No results found. Try another word.");say("")}catch(e){if(!localRes.length)offErr=why(e);say("")}render()}
 const ORDER={food:[0,2,1,6,7,3,4,5],drink:[0,1,2,3,5,4]};
 const g=x=>x.qty*({g:1,ml:x.d,tsp:5*x.d,tbsp:15*x.d,cup:240*x.d,piece:x.pc,spray:1,bag:x.pc,oz:28.3495,lb:453.592,floz:29.5735*x.d}[x.u]);
 const sum=ps=>ps.reduce((a,x)=>{const m=g(x)/100;return{k:a.k+x.k*m,p:a.p+x.p*m,c:a.c+x.c*m,f:a.f+x.f*m}},{k:0,p:0,c:0,f:0});
@@ -115,13 +135,11 @@ ${d.meals.map((m,j)=>`<section><h2>${ic(m.kind)}${mname(m)}: ${R(sum(m.parts).k)
 ${d.meals.length?btn("final",ic("report")+T("التقرير النهائي","Final report"),"go tile"):""}
 <div class="nav" style="grid-template-columns:repeat(3,minmax(0,1fr))">${btn("week",ic("week")+T("الأسبوع","Week"),"tile")}${btn("target",ic("target")+T("الهدف","Target"),"tile")}${btn("days",ic("days")+T("أيامي","My days"),"tile")}</div>
 <details class="menu-dd"><summary>⚙️ ${T("البيانات المحفوظة والإعدادات","Saved data & settings")}</summary><div class="menu-list">
-  <button class="menu-item" data-a="ai"><span>✨</span><span>${T("مفتاح Gemini لتحليل الصور (اختياري)","Optional Gemini Key (AI Photo)")}</span></button>
-  <button class="menu-item" data-a="quickoff"><span>🔎</span><span>${T("بحث منتج أو باركود (Open Food Facts)","Search / Barcode (Open Food Facts)")}</span></button>
-  <button class="menu-item" data-a="export"><span>📤</span><span>${T("تصدير نسخة احتياطية (JSON)","Export Backup (JSON)")}</span></button>
-  <label class="menu-item"><span>📥</span><span>${T("استيراد نسخة احتياطية (بيستبدل الحالي)","Import Backup (replaces current)")}</span><input type="file" id="import" accept=".json"></label>
-  <button class="menu-item" data-a="check"><span>🛡️</span><span>${T("فحص التطبيق وإصلاح البيانات","Check app & repair data")}</span></button>
-  <button class="menu-item" data-a="restore"><span>⏪</span><span>${T("استرجاع آخر نسخة تلقائية","Restore last automatic backup")}</span></button>
-  <button class="menu-item danger" data-a="fresh"><span>🗑️</span><span>${T("مسح أكل اليوم ده","Clear this day’s food")}</span></button>
+  <button class="menu-item" data-a="export"><span>📤</span><span>${T("تصدير نسخة احتياطية (JSON)","Export JSON")}</span></button>
+  <label class="menu-item"><span>📥</span><span>${T("استيراد نسخة احتياطية","Import JSON")}</span><input type="file" id="import" accept=".json"></label>
+  <button class="menu-item" data-a="check"><span>🛡️</span><span>${T("فحص وإصلاح البيانات","Check & Fix Data")}</span></button>
+  <button class="menu-item" data-a="restore"><span>⏪</span><span>${T("استرجاع آخر نسخة تلقائية","Restore Last Auto-Backup")}</span></button>
+  <button class="menu-item danger" data-a="fresh"><span>🗑️</span><span>${T("مسح أكل اليوم","Clear Today’s Food")}</span></button>
   <a class="menu-item" href="privacy.html" style="text-decoration:none"><span>🔒</span><span>${T("الخصوصية وإخلاء المسؤولية","Privacy & Disclaimer")}</span></a>
   <textarea id="out" hidden></textarea>
 </div></details>`;
@@ -130,21 +148,13 @@ else if(step=="final")h=`<section><h2>${ic("report")}${T("التقرير ده إ
 else if(step=="report")h=reportView()+`${d.status=="plan"?btn("suggest",T("اقترح كميات توصل للهدف","Suggest amounts to hit target"),"go")+(undo?btn("undo",T("رجّع الكميات","Undo")):""):""}${btn("pdf",T("نزّل PDF","Download PDF"),"go")}${btn("home",T("تعديل الكميات","Edit amounts"))}`;
 else if(step=="week")h=`<section><h2>${ic("week")}${T("التقرير الأسبوعي","Weekly report")}</h2>${[-6,-5,-4,-3,-2,-1,0].map(o=>day(o)).map(x=>`<small>${x}</small><div class="bar"><i style="width:${counted(x)?Math.min(100,total(x).k/S.target*80):0}%"></i></div>`).join("")}${weekLines().map(l=>`<div>${l}</div>`).join("")}${tipsBox(weekTips(),T("تركيز الأسبوع","This week’s focus"))}${btn("wpdf",T("نزّل PDF","Download PDF"),"go")}${btn("home",T("رجوع","Back"))}</section>`;
 else if(step=="days")h=`<section>${Object.keys(S.days).filter(x=>get(x).meals.length).sort().reverse().map(x=>btn("open",`${x}: ${R(total(x).k)} ${get(x).status=="plan"?T("(خطة)","(plan)"):""}`,"",x)).join("")}${btn("home",T("رجوع","Back"))}</section>`;
-else if(step=="ai"){const hasKey=!!getAiKey();h=`<section><h2>✦ ${T("مساعد Gemini المجاني للصور","Free Gemini Photo Helper")}</h2>
-<div style="text-align:center"><span class="ai-status ${hasKey?"ok":""}">${hasKey?T("مفتاح Gemini محفوظ على جهازك ✓","Gemini key saved on device ✓"):T("اختياري — البحث المجاني شغال بدون مفتاح","Optional — free search works without a key")}</span></div>
-<div class="ai-box"><ol class="gem-steps"><li>${T("افتح Google AI Studio واضغط Create API key (الخطة المجانية).","Open Google AI Studio & tap Create API key (free tier).")}</li><li>${T("الصق المفتاح هنا مرة واحدة — بيتحفظ على موبايلك فقط.","Paste it here once — saved only on your phone.")}</li></ol><a class="gem-get" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">↗ ${T("احصل على مفتاح Gemini المجاني","Get Free Gemini API Key")}</a><small>${T("بمجرد حفظ المفتاح، أي صورة وجبة أو منتج بتترفع بتتحلل تلقائيًا (سعرات، بروتين، كارب، دهون) في خطوة واحدة.","Once saved, any meal or product photo you upload is analyzed automatically (kcal, protein, carbs, fat) in one step.")}</small></div>
-<label>${T("مفتاح Google Gemini API","Google Gemini API Key")}<input id="aikey" type="password" autocomplete="off" placeholder="${hasKey?"••••••••••••••":"AIza..."}"></label>
-<label>${T("الموديل","Model")}<input id="aimodel" type="text" value="${esc(getAiModel())}" placeholder="gemini-2.5-flash"></label>
-<p class="muted-note">${T("🔒 المفتاح بيتحفظ داخل متصفحك فقط (localStorage)، مش بيتبعت لغير Google Gemini، ومش بيتصدر أبدًا في النسخة الاحتياطية.","🔒 Stored strictly on your device (localStorage), sent only to Google Gemini, and never exported in JSON backups.")}</p>
-<div class="two">${btn("saveAi",T("حفظ المفتاح","Save key"),"go")}${btn("clearAi",T("مسح المفتاح","Clear key"))}</div>
-${btn("home",T("رجوع","Back"))}</section>`}
-else h=`<section><h2>🛡️ ${T("البيانات المحفوظة","Saved data")}</h2>${btn("ai",T("تحليل الصور بالذكاء (اختياري)","Optional AI Photo Key"))}${btn("check",T("افحص التطبيق وصلّح البيانات","Check the app and repair data"),"go")}${btn("restore",T("استرجع آخر نسخة تلقائية","Restore last automatic backup"))}</section><section>${btn("export",T("نزّل النسخة (JSON)","Export JSON"),"go")}<label class="chip" style="width:100%">${T("استيراد نسخة (بيستبدل الحالي)","Import JSON (replaces current)")}<input type="file" id="import" accept=".json"></label><textarea id="out" hidden></textarea>${btn("home",T("رجوع","Back"))}</section>`;
+else h=`<section><h2>🛡️ ${T("البيانات المحفوظة","Saved data")}</h2>${btn("check",T("افحص التطبيق وصلّح البيانات","Check & Fix Data"),"go")}${btn("restore",T("استرجع آخر نسخة تلقائية","Restore Last Auto-Backup"))}</section><section>${btn("export",T("تصدير نسخة (JSON)","Export JSON"),"go")}<label class="chip" style="width:100%">${T("استيراد نسخة (JSON)","Import JSON")}<input type="file" id="import" accept=".json"></label><textarea id="out" hidden></textarea>${btn("home",T("رجوع","Back"))}</section>`;
 $("#v").innerHTML=h;if(window.requestAnimationFrame)requestAnimationFrame(fit)}
 const file=(id,icon,t,extra)=>`<label class="tile">${ic(icon)}${t}<input type="file" id="${id}" class="ph" accept="image/*" ${extra}></label>`;
 function buildView(){
 if(D.stage=="input")return(D.w&&D.w!="cat")||D.tray.length?listView():`${listView()}<details ${D.more_open?"open":""}><summary>${T("أو اوصف/صوّر الأكلة كلها مرة واحدة","Or describe / photograph the whole thing")}</summary><textarea id="q" rows="2" placeholder="${D.kind=="food"?T("مثلاً: 200 جرام رز مستوي، 150 جرام كبدة مقلية في معلقة زيت ذرة، رغيف بلدي، معلقتين طحينة","e.g. 200 g cooked rice, 150 g liver fried in 1 tbsp corn oil, 1 loaf, 2 tbsp tahini"):T("مثلاً: قهوة بلبن بمعلقتين سكر","e.g. latte with two sugars")}">${esc(D.name)}</textarea>${btn("ask",T("احسبها","Work it out"),"go")}<div class="two">${file("cam","cam",T("صوّر","Take photo"),'capture="environment"')}${file("gal","pic",T("من التليفون","From phone"),"")}</div>${btn("manual",T("أدخل الأرقام بنفسي","Enter numbers myself"))}</details>`;
-if(D.stage=="off")return`<h2>🔎 ${T("بحث Open Food Facts","Open Food Facts Lookup")}</h2><div class="two"><input id="offq" value="${esc(D.offQ||"")}" placeholder="${T("اسم المنتج أو رقم الباركود","Product name or barcode")}"><button class="go" data-a="offGo">${T("دوّر","Search")}</button></div><label class="chip" style="width:100%">📷 ${T("اقرأ باركود من صورة","Scan barcode from photo")}<input type="file" class="bcfile" accept="image/*"></label>${offErr?`<p class="warn">${esc(offErr)}</p>`:""}<div class="off-list">${offRes.map((p,i)=>`<button class="off-item" data-a="pickOff" data-i="${i}"><span><b>${esc(T(p.ar,p.en))}</b><small>${T("ب","P")} ${p.p} · ${T("ك","C")} ${p.c} · ${T("د","F")} ${p.f}</small></span><b>${R(p.k)} ${T("سعرة","kcal")}</b></button>`).join("")}</div><p class="muted-note">${T("القيم لكل 100 جرام من Open Food Facts (مجاني بدون مفتاح).","Values per 100 g from Open Food Facts (free, zero key).")}</p>${btn("backInput",T("→ رجوع","← Back"))}`;
-if(D.stage=="photo_fallback"){const canShare=!!(typeof navigator!="undefined"&&navigator.share&&navigator.canShare);return`<div class="fb-card">${fbPrev?`<img class="fb-preview" alt="" src="${fbPrev}">`:""}<h2>🔎 ${T("بحث مجاني بالصورة","Free Photo Search")}</h2><p class="muted-note">${isOnline()?T("صورتك اتحفظت مؤقتًا هنا. اختار أسرع طريقة مجانية تلاقي بيها السعرات:","Your photo is saved here. Pick the fastest free way to find its calories:"):T("إنت أوفلاين دلوقتي. صورتك محفوظة محليًا وتقدر تسجل الأرقام يدويًا.","You are offline. Your photo is kept locally so you can log numbers manually.")}</p>${btn("openOff",T("🔎 ابحث في Open Food Facts (مجاني)","🔎 Search Open Food Facts (Free)"),"go")}${canShare&&D.fbFile?btn("shareLens",T("📸 ابعت الصورة لـ Google Lens","📸 Share Photo to Google Lens")):""}<div class="vis-grid"><a href="https://lens.google.com/" target="_blank" rel="noopener">Google Lens</a><a href="https://images.google.com/" target="_blank" rel="noopener">Google Images</a><a href="https://www.bing.com/visualsearch" target="_blank" rel="noopener">Bing Visual</a></div>${btn("fbManual",T("📝 سجّل يدويًا (مع حفظ الصورة)","📝 Log Manually (keep photo)"))}${btn("backInput",T("إلغاء","Cancel"))}</div>`;}
+if(D.stage=="off"){const combined=[...localRes,...offRes];return`<h2>🔎 ${T("ابحث عن أي أكلة أو منتج","Search Food or Product")}</h2><div class="two"><input id="offq" value="${esc(D.offQ||"")}" placeholder="${T("اسم الأكلة أو المنتج أو الباركود","Type food, product, or barcode")}"><button class="go" data-a="offGo">${T("بحث","Search")}</button></div><label class="chip" style="width:100%">📷 ${T("اقرأ باركود من صورة","Scan barcode from photo")}<input type="file" class="bcfile" accept="image/*"></label>${offErr?`<p class="warn">${esc(offErr)}</p>`:""}<div class="off-list">${combined.map((p,i)=>`<button class="off-item" data-a="pickAny" data-i="${i}"><span><b>${esc(T(p.ar,p.en))}</b><small>${p.local?T("قاعدة البيانات","Built-in"):"Open Food Facts"} · ${T("ب","P")} ${p.p} · ${T("ك","C")} ${p.c} · ${T("د","F")} ${p.f}</small></span><b>${R(p.k)} ${T("سعرة","kcal")}</b></button>`).join("")}</div>${btn("backInput",T("→ رجوع","← Back"))}`;}
+if(D.stage=="photo_fallback"){const combined=[...localRes,...offRes];return`<div class="fb-card">${fbPrev?`<img class="fb-preview" alt="" src="${fbPrev}">`:""}${btn("shareLens",T("📸 ابحث بالصورة (Google Lens)","📸 Search Photo (Google Lens / Share)"),"go")}<div class="two" style="margin-top:8px"><input id="offq" value="${esc(D.offQ||"")}" placeholder="${T("اكتب اسم الأكلة أو المنتج","Type food or product name")}"><button data-a="offGo">${T("بحث","Search")}</button></div>${offErr?`<p class="warn">${esc(offErr)}</p>`:""}${combined.length?`<div class="off-list">${combined.map((p,i)=>`<button class="off-item" data-a="pickAny" data-i="${i}"><span><b>${esc(T(p.ar,p.en))}</b><small>${p.local?T("قاعدة البيانات","Built-in"):"Open Food Facts"} · ${T("ب","P")} ${p.p} · ${T("ك","C")} ${p.c} · ${T("د","F")} ${p.f}</small></span><b>${R(p.k)} ${T("سعرة","kcal")}</b></button>`).join("")}</div>`:""}${btn("fbManual",T("💾 احفظ الصورة وسجّل يدوي","💾 Save Photo & Enter Manually"))}${btn("backInput",T("إلغاء","Cancel"))}</div>`;}
 if(D.stage=="manual")return`<label>${T("الاسم","Name")}<input id="mn" value="${esc(D.name)}"></label><label>${T("الوزن بالجرام","Grams")}<input id="mg" type="number"></label><label>${T("سعرات لكل 100 جرام","kcal per 100 g")}<input id="mk" type="number"></label>${btn("msave",T("حفظ","Save"),"go")}`;
 if(D.stage=="ask")return`<p><b>${esc(D.name)}</b></p><label>${D.kind=="food"?T("أخدت كام جرام؟","How many grams?"):T("الكمية (مللي أو حجم الكوباية)","Amount (ml or cup size)")}<input id="amt" value="${esc(D.amt)}" inputmode="decimal"></label>
 ${D.qs.map((q,i)=>`<p>${esc(T(q.ar,q.en))}</p>${q.options.map(o=>`<button class="chip ${D.ans[i]==o.en?"on":""}" data-a="pick" data-i="${i}" data-v="${esc(o.en)}">${esc(T(o.ar,o.en))}</button>`).join("")}`).join("")}
@@ -152,15 +162,29 @@ ${D.qs.map((q,i)=>`<p>${esc(T(q.ar,q.en))}</p>${q.options.map(o=>`<button class=
 const r=D.res,tot=k=>R(r.reduce((a,x)=>a+x[k],0));
 return`${r.map(x=>`<div class="row">${esc(T(x.ar,x.en))}: ${R(x.g)} ${T("جم","g")}، ${R(x[D.pick])} ${T("سعرة","kcal")}</div>`).join("")}<div class="big">${tot(D.pick)}</div><p>${esc(T(D.note.ar,D.note.en))}</p>${tot("kmin")<tot("kmax")?[["kmin",T("الحد الأدنى","Low")],["k",T("المتوسط","Middle")],["kmax",T("الحد الأقصى","High")]].map(([k,t])=>`<button class="chip ${D.pick==k?"on":""}" data-a="range" data-i="${k}">${t}: ${tot(k)}</button>`).join(""):""}${src.map(x=>`<div><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title||x.url)}</a></div>`).join("")}${btn("done",T("ضيفه ليومي","Add to my day"),"go")}`}
 const parse=t=>JSON.parse(t.slice(t.indexOf("{"),t.lastIndexOf("}")+1));
-const why=e=>({offline:T("إنت أوفلاين دلوقتي. اتصل بالنت أو استخدم القايمة المدمجة.","You are offline. Connect to the internet or use the built-in list."),nokey:T("استخدم البحث المجاني عن طريق Open Food Facts أو البحث بالصورة.","Use free Open Food Facts lookup or visual search."),bad_key:T("مفتاح Gemini غير صحيح أو غير مفعل. راجعه في الإعدادات.","Gemini API key is invalid or unauthorized. Check Settings."),rate_limited:T("وصلت حد الاستخدام. جرّب بعدين.","Rate limit reached. Try again later."),not_found:T("المنتج مش موجود في Open Food Facts.","Product not found in Open Food Facts."),invalid_json:T("الرد ما كانش بصيغة مفهومة. جرّب تاني.","Could not parse nutrition data. Try again.")}[e&&e.code]||T("ما نجحش. جرّب تاني. كود: ","Failed. Try again. Code: ")+((e&&(e.code||e.name))||"?"));
+const why=e=>({offline:T("إنت أوفلاين دلوقتي. استخدم القايمة المدمجة أو أدخل الأرقام يدويًا.","Offline. Use the built-in list or enter numbers manually."),rate_limited:T("حاول تاني بعد شوية.","Please try again in a moment."),not_found:T("المنتج مش موجود.","Product not found."),invalid_json:T("ما قدرش يقرأ البيانات. جرّب تاني.","Could not read data. Try again.")}[e&&e.code]||T("ما نجحش. جرّب تاني.","Something went wrong. Try again."));
 async function work(msg,fn){if(busy)return;busy=1;const d=D;say(msg);try{await fn(d);if(D==d&&step=="build")render()}catch(e){say(why(e))}busy=0}
 async function toJpeg(f){try{const url=await new Promise((y,no)=>{const r=new FileReader();r.onload=()=>y(r.result);r.onerror=no;r.readAsDataURL(f)}),im=new Image();im.src=url;await im.decode();const s=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*s;c.height=im.height*s;c.getContext("2d").drawImage(im,0,0,c.width,c.height);return await new Promise(y=>c.toBlob(b=>y(b||f),"image/jpeg",.85))}catch(e){return f}}
-function identify(photo){const name=D.name;if(!isOnline())return say(why({code:"offline"}));
-if(photo&&!getAiKey()){work(T("بفحص الصورة عن باركود…","Checking photo for barcode…"),async d=>{const bc=await scanBarcodeFromFile(photo);if(bc){try{const x=await offBarcode(bc);Object.assign(d,{res:[{ar:x.ar,en:x.en,g:x.pc||100,k:x.k*(x.pc||100)/100,kmin:x.k*(x.pc||100)/100,kmax:x.k*(x.pc||100)/100,p:x.p*(x.pc||100)/100,c:x.c*(x.pc||100)/100,f:x.f*(x.pc||100)/100}],pick:"k",cook:"none",note:{ar:`من Open Food Facts (باركود ${bc})`,en:`From Open Food Facts (barcode ${bc})`},stage:"result"});say("");return}catch(e){}}openFallback(photo,-1)});return}
-if(!photo&&!getAiKey()){D.offQ=name;D.stage="off";offRes=[];offErr="";runOffSearch(name);render();return}
-work(photo?T("بحلل الصورة عبر Gemini…","Analyzing photo with Gemini…"):T("بحسب الوجبة عبر Gemini…","Analyzing dish with Gemini…"),async d=>{const r=await askGemini(`Analyze this ${d.kind=="food"?"meal":"drink"} ${photo?"from the photo (read nutrition labels if visible, estimate portions in grams)":"described as: "+name}. Return ONLY JSON {"name_ar":"Arabic name","name_en":"English name","grams":total grams,"kcal":total kcal,"protein":total protein g,"carbs":total carbs g,"fat":total fat g,"cook":"none|boil|grill|oven|stew|fry","notes":"short assumption note"}`,photo);
-const g_=n(r.grams)||100,k_=n(r.kcal),p_=n(r.protein),c_=n(r.carbs),f_=n(r.fat);if(!k_&&!p_&&!c_&&!f_)throw{code:"invalid_json"};
-src=[];Object.assign(d,{name:String(r.name_ar||r.name_en||name),res:[{ar:String(r.name_ar||r.name_en||name),en:String(r.name_en||r.name_ar||name),g:g_,k:k_,kmin:R(k_*.9),kmax:R(k_*1.1),p:p_,c:c_,f:f_}],pick:"k",cook:COOK[r.cook]?r.cook:"none",note:{ar:String(r.notes||"تقدير عبر Gemini AI"),en:String(r.notes||"Estimated via Gemini AI")},stage:"result"});say("")})}
+function identify(photo){
+  const name=D.name;
+  if(photo){
+    work(T("بفحص الصورة…","Checking photo…"),async d=>{
+      if(isOnline()){
+        const bc=await scanBarcodeFromFile(photo);
+        if(bc){
+          try{
+            const x=await offBarcode(bc);
+            Object.assign(d,{res:[{ar:x.ar,en:x.en,g:x.pc||100,k:x.k*(x.pc||100)/100,kmin:x.k*(x.pc||100)/100,kmax:x.k*(x.pc||100)/100,p:x.p*(x.pc||100)/100,c:x.c*(x.pc||100)/100,f:x.f*(x.pc||100)/100}],pick:"k",cook:"none",note:{ar:`باركود ${bc}`,en:`Barcode ${bc}`},stage:"result"});
+            say("");return;
+          }catch(e){}
+        }
+      }
+      openFallback(photo,-1);
+    });
+    return;
+  }
+  D.offQ=name;D.stage="off";offRes=[];offErr="";localRes=localSearch(name);runOffSearch(name);render();
+}
 function compute(){identify(null)}
 function store(parts){const d=make(),m=meal({id:D.id||Date.now(),kind:D.kind,cook:D.cook,cups:D.cups,time:D.time||new Date().toTimeString().slice(0,5),parts:[...D.parts,...parts]});D.at<0?d.meals.push(m):d.meals[D.at]=m;save();step="home";render()}
 const MAC=[["p","بروتين","Protein","#2fbf71"],["c","كارب","Carbs","#f2a71b"],["f","دهون","Fat","#ef5b5b"]];
@@ -210,16 +234,14 @@ await give(name,doc.output("blob"))}
 function suggest(){const ps=get().meals.flatMap(m=>m.parts),scal=ps.filter(x=>x.k>90),s=sum(scal).k,fixed=sum(ps).k-s;if(!s)return say(T("مفيش مكونات أقدر أظبطها.","Nothing to adjust."));undo={date,q:ps.map(x=>x.qty)};const r=Math.min(1.6,Math.max(.6,(S.target-fixed)/s));
 scal.forEach(x=>{const st=x.u=="g"||x.u=="ml"?5:.5;x.qty=Math.max(st,R(x.qty*r/st)*st)});save();render();const off=R(total(date).k-S.target);say(T(`الخطة دلوقتي ${off} سعرة عن الهدف.`,`The plan is now ${off} kcal from target.`)+(Math.abs(off)>100?T(" ضيف أو شيل صنف."," Add or remove an item."):""))}
 document.addEventListener("click",async ev=>{const b=ev.target.closest("[data-a]");if(!b||busy)return;const a=b.dataset.a,i=b.dataset.i,go=s=>{step=s;render()};
-if(["home","week","days","backup","target","final","ai"].includes(a))go(a);
-if(a=="saveAi"){const kv=$("#aikey").value.trim(),mv=$("#aimodel").value.trim();if(kv)setAiKey(kv);setAiModel(mv||AI_DEFAULT_MODEL);render();say(T("تم حفظ الإعدادات على جهازك.","Settings saved on this device."))}
-if(a=="clearAi"){clearAiKey();render();say(T("تم مسح المفتاح من الجهاز.","Key cleared from this device."))}
+if(["home","week","days","backup","target","final"].includes(a))go(a);
 if(a=="quickoff"){D={kind:"food",cook:"none",parts:[],at:-1,stage:"off",name:"",cat:-1,tray:[],offQ:""};offRes=[];offErr="";go("build")}
 if(a=="openOff"){D.stage="off";D.offQ=D.offQ||D.name||"";offErr="";render()}
 if(a=="offGo"){D.offQ=($("#offq")?.value||"").trim();runOffSearch(D.offQ)}
-if(a=="pickOff"){const p=offRes[+i];if(p){const x=part({...p,qty:p.pc||100,u:"g"});x.cat=D.c>=0?D.c:4;if(D.fbTarget>=0&&D.tray[D.fbTarget])D.tray[D.fbTarget]=x;else D.tray.push(x);D.cur=D.fbTarget>=0?D.fbTarget:D.tray.length-1;D.w="qty";D.stage="input";render();say(T("اتضاف من Open Food Facts.","Added from Open Food Facts."))}}
+if(a=="pickAny"){const p=[...localRes,...offRes][+i];if(p){const x=part({...p,qty:p.pc||START[p.u]||100,u:p.local?p.u:"g"});x.cat=D.c>=0?D.c:4;if(D.pendingPic&&validPic(D.pendingPic)){PICS[x.en]=D.pendingPic;try{localStorage.setItem("bsfuel_pics",JSON.stringify(PICS))}catch(e){}D.pendingPic=""}if(D.fbTarget>=0&&D.tray[D.fbTarget])D.tray[D.fbTarget]=x;else D.tray.push(x);D.cur=D.fbTarget>=0?D.fbTarget:D.tray.length-1;D.w="qty";D.stage="input";render();say(T("اتضاف. راجع الكمية.","Added. Set the amount."))}}
 if(a=="backInput"){D.stage="input";render()}
 if(a=="fbManual"){if(fbPrev)D.pendingPic=fbPrev;D.stage="manual";render()}
-if(a=="shareLens"){try{const f=D.fbFile;if(f&&navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"Black Stone Fuel"})}else window.open("https://lens.google.com/","_blank","noopener")}catch(e){if(e&&e.name!=="AbortError")say(T("ما قدرش يفتح المشاركة. افتح Google Lens مباشرة.","Could not open share sheet. Open Google Lens directly."))}}
+if(a=="shareLens"){try{const f=D.fbFile;if(f&&navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"Black Stone Fuel"})}else{if(f){const u=URL.createObjectURL(f),ln=document.createElement("a");ln.href=u;ln.download="food-photo.jpg";document.body.appendChild(ln);ln.click();ln.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}window.open("https://lens.google.com/","_blank","noopener")}}catch(e){if(e&&e.name!=="AbortError")window.open("https://lens.google.com/","_blank","noopener")}}
 if(a=="saveT"){const t=n($("#tg").value);if(!t)return say(T("اكتب الرقم.","Enter a number."));S.kg=S.units=="us"?n($("#kg").value)/2.20462:n($("#kg").value);S.target=t;S.sex=$("#sex").value;save();go("home")}
 if(a=="today"||a=="tomorrow"){date=day(a=="today"?0:1);undo=null;render()}
 if(a=="fresh"){if(!b.dataset.ok){b.dataset.ok=1;return b.textContent=T("هيمسح أكل اليوم ده. اضغط تاني للتأكيد","This clears this day’s food. Tap again")}delete S.days[date];undo=null;save();go("target")}
@@ -276,7 +298,7 @@ function fmtBuildTime(loc){
 }
 function syncUpCard(){
   const loc=T("ar-EG","en-US"),bd=new Date(APP_BUILD_ISO);
-  const mo=$("#calMo"),dy=$("#calDy"),st=$("#upStatus"),dt=$("#upDot"),lb=$("#upState"),vi=$("#verInfo"),bt=$("#upBuild"),sb=$("#upSub"),gd=$("#gemDot");
+  const mo=$("#calMo"),dy=$("#calDy"),st=$("#upStatus"),dt=$("#upDot"),lb=$("#upState"),vi=$("#verInfo"),bt=$("#upBuild"),sb=$("#upSub");
   if(mo)mo.textContent=bd.toLocaleDateString(loc,{month:"short"}).toUpperCase();
   if(dy)dy.textContent=String(bd.getDate());
   const mode=!isOnline()?"offline":upState;
@@ -300,7 +322,6 @@ function syncUpCard(){
       }catch(e){sb.textContent=T("آخر تحديث · اضغط للفحص","Last update · tap to check")}
     }else sb.textContent=T("آخر تحديث · اضغط للفحص","Last update · tap to check");
   }
-  if(gd)gd.className="gem-dot"+(getAiKey()?" ok":"");
   if(document.querySelectorAll){
     for(const b of document.querySelectorAll("[data-lang]"))b.classList?.toggle?.("on",b.dataset.lang===S.lang);
     for(const b of document.querySelectorAll("[data-unit]"))b.classList?.toggle?.("on",b.dataset.unit===S.units);
@@ -352,7 +373,5 @@ document.addEventListener("click",e=>{
   }
   const un=e.target&&e.target.closest&&e.target.closest("[data-unit]");
   if(un){S.units=un.dataset.unit==="metric"?"metric":"us";save();render();return}
-  const gb=e.target&&e.target.closest&&e.target.closest("#gemBtn");
-  if(gb){step="ai";render();return}
 });
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
