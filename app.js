@@ -1,7 +1,8 @@
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";"),n=v=>Math.max(0,+v||0),R=Math.round;
 const day=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.toLocaleDateString("en-CA")};
 let S={units:"us",v:2,kg:0,lang:"en",target:0,sex:"male",days:{}},step="home",date=day(),D=null,busy=0,src=[],undo=null,offRes=[],offErr="",fbPrev="";
-const APP_VERSION="v14",APP_BUILD="2026-12-28 18:47 UTC",SW_CACHE="bsfuel-v14";
+const APP_VERSION="v15",APP_BUILD="2026-12-28 18:57 UTC",APP_BUILD_ISO="2026-12-28T18:57:00Z",SW_CACHE="bsfuel-v15",LAST_CHECK_STORE="bsfuel_last_check";
+let upState="ok";
 const AI_KEY_STORE="bsfuel_ai_key",AI_MODEL_STORE="bsfuel_ai_model",AI_DEFAULT_MODEL="gemini-2.5-flash";
 const getAiKey=()=>{try{return (localStorage.getItem(AI_KEY_STORE)||"").trim()}catch(e){return""}};
 const setAiKey=k=>{try{const v=String(k||"").trim();v?localStorage.setItem(AI_KEY_STORE,v):localStorage.removeItem(AI_KEY_STORE)}catch(e){}};
@@ -106,7 +107,7 @@ near("ounce",{k:100,u:"oz",qty:4},113.4);near("pound",{k:100,u:"lb",qty:1},453.6
 for(const kind in CAT)for(const c of CAT[kind])for(const x of c.items)if(!(x.k>=0&&x.k<=902&&x.d>0&&x.pc>0&&U[x.u]))bad.push(x.en);return bad}
 function fit(){for(const el of document.querySelectorAll(".tl b,.tl small i,.tile,.chip,.go,h2,.datebox span")){el.style.fontSize="";let size=parseFloat(getComputedStyle(el).fontSize);while(el.scrollWidth>el.clientWidth&&size>10)el.style.fontSize=--size+"px"}}
 function render(){try{draw()}catch(e){console.error(e);try{heal();step="home";D=null;draw();say(T("حصلت مشكلة ورجعتك للرئيسية. بياناتك محفوظة.","Something went wrong, so you are back home. Your data is kept."))}catch(x){say(T("الشاشة ما فتحتش. اقفل التطبيق وافتحه تاني.","The screen failed to load. Close and reopen the app."))}}}
-function draw(){say("");document.documentElement.className=step;$("#lang").value=S.lang;$("#units").value=S.units;document.documentElement.lang=S.lang;document.documentElement.dir=T("rtl","ltr");const vi=$("#verInfo"),ub=$("#updBtn");if(vi)vi.textContent=`${APP_VERSION} · ${APP_BUILD}`;if(ub&&!ub.disabled)ub.textContent=T("↻ تحديث","↻ Update");const t=total(date),left=S.target-t.k,d=get();let h="";
+function draw(){say("");document.documentElement.className=step;$("#lang").value=S.lang;$("#units").value=S.units;document.documentElement.lang=S.lang;document.documentElement.dir=T("rtl","ltr");syncUpCard();const t=total(date),left=S.target-t.k,d=get();let h="";
 if(!S.target||step=="target")h=`<section><h2>${ic("target")}${T("هدفك كام سعرة في اليوم؟","Daily calorie target?")}</h2><input id="tg" type="number" value="${S.target||""}" placeholder="1500"><select id="sex">${opt({male:["رجل (الحد الأدنى 1500)","Man (minimum 1500)"],female:["ست (الحد الأدنى 1200)","Woman (minimum 1200)"]},S.sex)}</select><label>${T(S.units=="us"?"وزنك بالباوند (لنصايح البروتين، اختياري)":"وزنك بالكيلو (لنصايح البروتين، اختياري)",S.units=="us"?"Body weight in lb (for protein advice, optional)":"Body weight in kg (for protein advice, optional)")}<input id="kg" type="number" inputmode="decimal" value="${S.kg?S.units=="us"?R(S.kg*2.20462):S.kg:""}"></label>${btn("saveT",T("حفظ","Save"),"go")}</section>`;
 else if(step=="home")h=`<section><div class="two">${btn("today",T("النهارده","Today"),date==day()?"go":"")}${btn("tomorrow",T("بكرة","Tomorrow"),date==day(1)?"go":"")}</div><label class="datebox"><span>${new Date(date+"T12:00").toLocaleDateString(T("ar-EG","en-US"),{weekday:"short",day:"numeric",month:"short",year:"numeric"})}</span><input type="date" id="date" value="${date}" aria-label="Date"></label><small>${d.status=="plan"?T("خطة","Plan"):d.status=="done"?T("يوم منتهي (ينفع تعدله)","Finished day (still editable)"):T("يوم مفتوح","Open day")}</small><div class="big ${left<0?"warn":""}">${R(Math.abs(left))}</div><div style="text-align:center">${left<0?T("سعرة فوق الهدف","kcal over target"):T("سعرة باقية","kcal left")}</div><div class="bar"><i style="width:${Math.min(100,t.k/S.target*100)}%"></i></div><p>${R(t.k)} / ${S.target}. ${mac(t)}</p>${S.target<floor()?`<p class="warn">${T("هدفك أقل من الحد الأدنى العام","Your target is below the general minimum of")} ${floor()}</p>`:""}</section>
 <div class="two">${["food","drink"].map(k=>btn("new",ic(k)+T(k=="food"?"أكل":"شرب",k=="food"?"Food":"Drink"),"tile",k)).join("")}</div>
@@ -129,13 +130,13 @@ else if(step=="final")h=`<section><h2>${ic("report")}${T("التقرير ده إ
 else if(step=="report")h=reportView()+`${d.status=="plan"?btn("suggest",T("اقترح كميات توصل للهدف","Suggest amounts to hit target"),"go")+(undo?btn("undo",T("رجّع الكميات","Undo")):""):""}${btn("pdf",T("نزّل PDF","Download PDF"),"go")}${btn("home",T("تعديل الكميات","Edit amounts"))}`;
 else if(step=="week")h=`<section><h2>${ic("week")}${T("التقرير الأسبوعي","Weekly report")}</h2>${[-6,-5,-4,-3,-2,-1,0].map(o=>day(o)).map(x=>`<small>${x}</small><div class="bar"><i style="width:${counted(x)?Math.min(100,total(x).k/S.target*80):0}%"></i></div>`).join("")}${weekLines().map(l=>`<div>${l}</div>`).join("")}${tipsBox(weekTips(),T("تركيز الأسبوع","This week’s focus"))}${btn("wpdf",T("نزّل PDF","Download PDF"),"go")}${btn("home",T("رجوع","Back"))}</section>`;
 else if(step=="days")h=`<section>${Object.keys(S.days).filter(x=>get(x).meals.length).sort().reverse().map(x=>btn("open",`${x}: ${R(total(x).k)} ${get(x).status=="plan"?T("(خطة)","(plan)"):""}`,"",x)).join("")}${btn("home",T("رجوع","Back"))}</section>`;
-else if(step=="ai"){const hasKey=!!getAiKey();h=`<section><h2>✨ ${T("إعدادات الذكاء والصور","AI / Photo Lookup Settings")}</h2>
-<div style="text-align:center"><span class="ai-status ${hasKey?"ok":""}">${hasKey?T("مفتاح Gemini محفوظ على جهازك ✓","Gemini key saved on device ✓"):T("لا يوجد مفتاح (البحث المجاني شغال)","No key set (free lookup active)")}</span></div>
-<div class="ai-box"><p><b>${T("بحث Open Food Facts (مجاني بدون مفتاح)","Open Food Facts (free, zero key)")}</b></p><small>${T("متاح دائمًا للبحث بالاسم أو الباركود عن المنتجات المعلبة.","Always available for packaged product name & barcode lookup.")}</small></div>
-<label>${T("مفتاح Google Gemini API (اختياري لتحليل صور الوجبات)","Google Gemini API Key (optional for meal photo analysis)")}<input id="aikey" type="password" autocomplete="off" placeholder="${hasKey?"••••••••••••••":"AIza..."}"></label>
+else if(step=="ai"){const hasKey=!!getAiKey();h=`<section><h2>✦ ${T("مساعد Gemini المجاني للصور","Free Gemini Photo Helper")}</h2>
+<div style="text-align:center"><span class="ai-status ${hasKey?"ok":""}">${hasKey?T("مفتاح Gemini محفوظ على جهازك ✓","Gemini key saved on device ✓"):T("اختياري — البحث المجاني شغال بدون مفتاح","Optional — free search works without a key")}</span></div>
+<div class="ai-box"><ol class="gem-steps"><li>${T("افتح Google AI Studio واضغط Create API key (الخطة المجانية).","Open Google AI Studio & tap Create API key (free tier).")}</li><li>${T("الصق المفتاح هنا مرة واحدة — بيتحفظ على موبايلك فقط.","Paste it here once — saved only on your phone.")}</li></ol><a class="gem-get" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">↗ ${T("احصل على مفتاح Gemini المجاني","Get Free Gemini API Key")}</a><small>${T("بمجرد حفظ المفتاح، أي صورة وجبة أو منتج بتترفع بتتحلل تلقائيًا (سعرات، بروتين، كارب، دهون) في خطوة واحدة.","Once saved, any meal or product photo you upload is analyzed automatically (kcal, protein, carbs, fat) in one step.")}</small></div>
+<label>${T("مفتاح Google Gemini API","Google Gemini API Key")}<input id="aikey" type="password" autocomplete="off" placeholder="${hasKey?"••••••••••••••":"AIza..."}"></label>
 <label>${T("الموديل","Model")}<input id="aimodel" type="text" value="${esc(getAiModel())}" placeholder="gemini-2.5-flash"></label>
-<p class="muted-note">${T("🔒 المفتاح بيتحفظ داخل متصفحك فقط (localStorage) ومش بيتبعت لغير Google Gemini ومش بيتصدر في النسخة الاحتياطية.","🔒 Stored strictly in your browser (localStorage), sent only to Google Gemini, and never exported in JSON backups.")}</p>
-<div class="two">${btn("saveAi",T("حفظ الإعدادات","Save"),"go")}${btn("clearAi",T("مسح المفتاح","Clear key"))}</div>
+<p class="muted-note">${T("🔒 المفتاح بيتحفظ داخل متصفحك فقط (localStorage)، مش بيتبعت لغير Google Gemini، ومش بيتصدر أبدًا في النسخة الاحتياطية.","🔒 Stored strictly on your device (localStorage), sent only to Google Gemini, and never exported in JSON backups.")}</p>
+<div class="two">${btn("saveAi",T("حفظ المفتاح","Save key"),"go")}${btn("clearAi",T("مسح المفتاح","Clear key"))}</div>
 ${btn("home",T("رجوع","Back"))}</section>`}
 else h=`<section><h2>🛡️ ${T("البيانات المحفوظة","Saved data")}</h2>${btn("ai",T("تحليل الصور بالذكاء (اختياري)","Optional AI Photo Key"))}${btn("check",T("افحص التطبيق وصلّح البيانات","Check the app and repair data"),"go")}${btn("restore",T("استرجع آخر نسخة تلقائية","Restore last automatic backup"))}</section><section>${btn("export",T("نزّل النسخة (JSON)","Export JSON"),"go")}<label class="chip" style="width:100%">${T("استيراد نسخة (بيستبدل الحالي)","Import JSON (replaces current)")}<input type="file" id="import" accept=".json"></label><textarea id="out" hidden></textarea>${btn("home",T("رجوع","Back"))}</section>`;
 $("#v").innerHTML=h;if(window.requestAnimationFrame)requestAnimationFrame(fit)}
@@ -265,36 +266,93 @@ document.addEventListener("click",e=>{if(e.target.id=="date")try{e.target.showPi
 document.addEventListener("change",async e=>{const t=e.target;if(t.classList.contains("tq")){D.tray[t.dataset.i].qty=n(t.value);render()}if(t.classList.contains("iq")){D.tray[t.dataset.i][t.dataset.k]=t.value;render()}if(t.classList.contains("tu")){const x=D.tray[t.dataset.i];x.u=t.value;x.qty=START[x.u];render()}if(t.id=="units"){S.units=t.value;save();render()}if(t.id=="lang"){if(step=="build"&&D.stage=="ask"){D.amt=$("#amt").value;D.more=$("#more").value}S.lang=t.value;save();render()}if(t.id=="date"&&t.value){date=t.value;undo=null;render()}if(t.classList.contains("ph")&&t.files[0]){D.name="";identify(t.files[0])}if(t.classList.contains("one")&&t.files[0])one(t.files[0]);if(t.classList.contains("swapf")&&t.files[0])one(t.files[0],D.cur);if(t.classList.contains("val")){D.tray[D.cur][t.dataset.k]=n(t.value);render()}if(t.classList.contains("mypic")&&t.files[0])myPhoto(t.files[0]);if(t.classList.contains("bcfile")&&t.files[0]){const bc=await scanBarcodeFromFile(t.files[0]);if(bc){D.offQ=bc;runOffSearch(bc)}else say(T("ما لقتش باركود واضح في الصورة. اكتب الرقم يدويًا.","No clear barcode found in photo. Type the code manually."))}if(t.id=="import"&&t.files[0])try{const raw=JSON.parse(await t.files[0].text());S=clean(raw);heal();if(raw&&raw.pics&&typeof raw.pics==="object"){let nP=0;for(const k in raw.pics)if(validPic(raw.pics[k])){PICS[k]=raw.pics[k];nP++}if(nP)try{localStorage.setItem("bsfuel_pics",JSON.stringify(PICS))}catch(e){}}save();step="home";render();say(T("تم استيراد البيانات بنجاح.","Backup imported successfully."))}catch(x){say(T("الملف مش صالح.","Invalid file."))}});
 heal();render();
 if(recovered)say(T("البيانات كانت تالفة واتسترجعت من النسخة الاحتياطية.","Damaged data was restored from the automatic backup."));else if(selfTest().length)say(T("فحص الحسابات لقى مشكلة.","The calculation check found a problem."));
+function fmtBuildTime(loc){
+  try{
+    const d=new Date(APP_BUILD_ISO);
+    const wd=d.toLocaleDateString(loc,{weekday:"long"});
+    const tm=d.toLocaleTimeString(loc,{hour:"numeric",minute:"2-digit"});
+    return`${wd} · ${tm}`;
+  }catch(e){return APP_BUILD}
+}
+function syncUpCard(){
+  const loc=T("ar-EG","en-US"),bd=new Date(APP_BUILD_ISO);
+  const mo=$("#calMo"),dy=$("#calDy"),st=$("#upStatus"),dt=$("#upDot"),lb=$("#upState"),vi=$("#verInfo"),bt=$("#upBuild"),sb=$("#upSub"),gd=$("#gemDot");
+  if(mo)mo.textContent=bd.toLocaleDateString(loc,{month:"short"}).toUpperCase();
+  if(dy)dy.textContent=String(bd.getDate());
+  const mode=!isOnline()?"offline":upState;
+  const labels={
+    ok:T("أحدث إصدار","UP TO DATE"),
+    checking:T("جاري الفحص…","CHECKING…"),
+    update:T("يوجد تحديث","UPDATE AVAILABLE"),
+    offline:T("أوفلاين","OFFLINE")
+  };
+  if(st)st.className="up-status "+mode;
+  if(dt)dt.className="up-dot "+mode;
+  if(lb)lb.textContent=labels[mode]||labels.ok;
+  if(vi)vi.textContent=APP_VERSION;
+  if(bt)bt.textContent=fmtBuildTime(loc);
+  if(sb){
+    let lc="";try{lc=localStorage.getItem(LAST_CHECK_STORE)||""}catch(e){}
+    if(lc){
+      try{
+        const tm=new Date(lc).toLocaleTimeString(loc,{hour:"numeric",minute:"2-digit"});
+        sb.textContent=T(`آخر فحص · ${tm}`,`Last update · checked ${tm}`);
+      }catch(e){sb.textContent=T("آخر تحديث · اضغط للفحص","Last update · tap to check")}
+    }else sb.textContent=T("آخر تحديث · اضغط للفحص","Last update · tap to check");
+  }
+  if(gd)gd.className="gem-dot"+(getAiKey()?" ok":"");
+  if(document.querySelectorAll){
+    for(const b of document.querySelectorAll("[data-lang]"))b.classList?.toggle?.("on",b.dataset.lang===S.lang);
+    for(const b of document.querySelectorAll("[data-unit]"))b.classList?.toggle?.("on",b.dataset.unit===S.units);
+  }
+}
 async function checkForUpdate(){
   const ub=$("#updBtn");
-  if(!isOnline()){say(T("إنت أوفلاين دلوقتي. جرّب لما النت يرجع.","Offline — try when connected."));return}
-  if(ub)ub.disabled=true;
-  if(ub)ub.textContent=T("جاري الفحص…","Checking…");
+  if(!isOnline()){upState="offline";syncUpCard();say(T("إنت أوفلاين دلوقتي. جرّب لما النت يرجع.","Offline — try when connected."));return}
+  upState="checking";
+  if(ub){ub.disabled=true;ub.classList.add("spinning")}
+  syncUpCard();
   say(T("بفحص أحدث نسخة على GitHub…","Checking GitHub for updates…"));
   try{
     const res=await fetch(`./sw.js?t=${Date.now()}`,{cache:"no-store"});
     const txt=res.ok?await res.text():"";
     const m=txt.match(/bsfuel-v\d+/);
     const remote=m?m[0]:SW_CACHE;
+    try{localStorage.setItem(LAST_CHECK_STORE,new Date().toISOString())}catch(e){}
     const reg=("serviceWorker"in navigator)?await navigator.serviceWorker.getRegistration():null;
     if(reg){try{await reg.update()}catch(e){}}
     const waiting=reg&&reg.waiting;
     if(waiting||remote!==SW_CACHE){
+      upState="update";syncUpCard();
       say(T(`لقينا إصدار جديد (${remote}). جاري التحديث…`,`Update found (${remote}). Reloading…`));
       if(waiting)waiting.postMessage({type:"SKIP_WAITING"});
       if("caches"in window){
         const keys=await caches.keys();
         await Promise.all(keys.filter(k=>k.startsWith("bsfuel-")&&k!==remote).map(k=>caches.delete(k)));
       }
-      setTimeout(()=>location.reload(),600);
+      setTimeout(()=>location.reload(),650);
       return;
     }
+    upState="ok";syncUpCard();
     say(T(`أنت على أحدث إصدار · ${APP_VERSION}`,`Up to date · ${APP_VERSION}`));
   }catch(e){
+    upState="ok";syncUpCard();
     say(T("ما قدرش يفحص التحديثات دلوقتي.","Could not check for updates right now."));
   }finally{
-    if(ub){ub.disabled=false;ub.textContent=T("↻ تحديث","↻ Update")}
+    if(ub){ub.disabled=false;ub.classList.remove("spinning")}
   }
 }
-document.addEventListener("click",e=>{if(e.target&&e.target.id==="updBtn")checkForUpdate()});
+document.addEventListener("click",e=>{
+  const ref=e.target&&e.target.closest&&e.target.closest("#updBtn");
+  if(ref)return checkForUpdate();
+  const lg=e.target&&e.target.closest&&e.target.closest("[data-lang]");
+  if(lg){
+    if(step=="build"&&D&&D.stage=="ask"){const am=$("#amt"),mr=$("#more");if(am)D.amt=am.value;if(mr)D.more=mr.value}
+    S.lang=lg.dataset.lang==="ar"?"ar":"en";save();render();return;
+  }
+  const un=e.target&&e.target.closest&&e.target.closest("[data-unit]");
+  if(un){S.units=un.dataset.unit==="metric"?"metric":"us";save();render();return}
+  const gb=e.target&&e.target.closest&&e.target.closest("#gemBtn");
+  if(gb){step="ai";render();return}
+});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");

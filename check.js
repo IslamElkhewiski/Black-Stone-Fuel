@@ -119,17 +119,17 @@ eval(code + `
 
   // 10. v14 contract checks (sw.js, version badge, default en/ltr, no nagging Cloud AI prompt)
   const swTxt = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-  assert(swTxt.includes("bsfuel-v14"), "sw.js missing bsfuel-v14");
+  assert(swTxt.includes("bsfuel-v15"), "sw.js missing bsfuel-v15");
   assert(swTxt.includes("SKIP_WAITING"), "sw.js missing SKIP_WAITING message handler");
   assert(swTxt.includes("privacy.html"), "sw.js missing privacy.html precache");
   assert(swTxt.includes("generativelanguage.googleapis.com") && swTxt.includes("openfoodfacts.org"), "sw.js missing API bypass");
-  assert(APP_VERSION === "v14", "APP_VERSION must be v14");
+  assert(APP_VERSION === "v15", "APP_VERSION must be v14");
   assert(/\\d{4}-\\d{2}-\\d{2}\\s+\\d{2}:\\d{2}/.test(APP_BUILD), "APP_BUILD must include date and time");
-  assert(SW_CACHE === "bsfuel-v14", "SW_CACHE must match bsfuel-v14");
+  assert(SW_CACHE === "bsfuel-v15", "SW_CACHE must match bsfuel-v15");
 
   const idxTxt = fs.readFileSync(path.join(root, "index.html"), "utf8");
   assert(idxTxt.includes('<html lang="en" dir="ltr">'), "index.html must default to en/ltr");
-  assert(idxTxt.includes('id="verInfo"') && idxTxt.includes('id="updBtn"'), "index.html missing version bar / update button");
+  assert(idxTxt.includes('id="upCard"') && idxTxt.includes('id="calMo"') && idxTxt.includes('id="calDy"') && idxTxt.includes('id="verInfo"') && idxTxt.includes('id="updBtn"') && idxTxt.includes('id="gemBtn"') && idxTxt.includes('data-lang="en"') && idxTxt.includes('data-unit="us"'), "index.html missing v15 Update Pill Card elements");
 
   const pvTxt = fs.readFileSync(path.join(root, "privacy.html"), "utf8");
   assert(pvTxt.includes('<html lang="en" dir="ltr">'), "privacy.html must default to en/ltr");
@@ -139,6 +139,8 @@ eval(code + `
   const appTxt = fs.readFileSync(path.join(root, "app.js"), "utf8");
   assert(!/connect cloud ai|must connect/i.test(appTxt), "app.js should not nag to connect Cloud AI");
   assert(appTxt.includes("Free Photo Search"), "app.js missing Free Photo Search sheet");
+  assert(appTxt.includes("https://aistudio.google.com/apikey"), "app.js missing free Gemini API key link");
+  assert(appTxt.includes("syncUpCard"), "app.js missing syncUpCard()");
 `);
 
 if (fail.length) {
@@ -146,4 +148,4 @@ if (fail.length) {
   for (const m of fail) console.error(" - " + m);
   process.exit(1);
 }
-console.log("All checks passed (integrity, 166 items, Atwater, units, fry oil, migration, heal, backup security, SW v14 + Update + Free Photo Search)");
+console.log("All checks passed (integrity, 166 items, Atwater, units, fry oil, migration, heal, backup security, SW v15 + Pill Update Card + Free Gemini Helper)");
