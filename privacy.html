@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Black Stone Fuel — Privacy &amp; Disclaimer</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=Tinos:wght@400;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#08090a">
+<style>
+  .pv-card{text-align:start;line-height:1.75}
+  .pv-card h3{font:700 1.15rem/1.3 var(--head);color:var(--gold2);margin:14px 0 4px;text-align:start}
+  .pv-card p,.pv-card li{color:var(--ink);font-size:.97rem;margin:4px 0}
+  .pv-card ul{padding-inline-start:20px;margin:6px 0}
+  .pv-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+  .pv-top a{text-decoration:none}
+</style>
+</head>
+<body>
+<main>
+  <div class="pv-top">
+    <a class="chip" href="./" id="backLink">→ رجوع للتطبيق</a>
+    <button class="chip" type="button" id="langBtn">English</button>
+  </div>
+
+  <section class="pv-card" id="ar">
+    <h2>الخصوصية وإخلاء المسؤولية</h2>
+    <p class="muted-note">تطبيق Black Stone Fuel — آخر تحديث: 2026</p>
+
+    <h3>1. تخزين البيانات محليًا فقط</h3>
+    <p>كل بياناتك (الأهداف، الوجبات اليومية، الخطط، والنسخ الاحتياطية التلقائية) بتتحفظ داخل متصفحك فقط عبر <code>localStorage</code> تحت المفاتيح <code>bsfit2</code> ونسخ الأمان <code>bsfit2_prev</code> / <code>bsfit2_day</code>، وصور الأصناف الشخصية تحت <code>bsfuel_pics</code>.</p>
+
+    <h3>2. بدون سيرفر للمطوّر وبدون تتبّع</h3>
+    <p>التطبيق بيشتغل مباشرة كصفحة ثابتة (Static PWA). مفيش أي سيرفر خاص بالمطوّر بيستلم وجباتك أو وزنك أو صورك أو أي إحصائيات استخدام أو ملفات تتبّع (Tracking/Analytics).</p>
+
+    <h3>3. مفتاح Google Gemini API (اختياري)</h3>
+    <ul>
+      <li>لو قررت تستخدم تحليل صور الوجبات بالذكاء الاصطناعي، بتضيف مفتاح <strong>Gemini API</strong> الخاص بيك من جوه قائمة «البيانات المحفوظة والإعدادات».</li>
+      <li>المفتاح بيتحفظ على جهازك فقط في <code>localStorage</code> تحت <code>bsfuel_ai_key</code>، ومش بيتبعت لأي جهة غير <code>generativelanguage.googleapis.com</code> وقت ما تطلب تحليل صورة أو وصف وجبة.</li>
+      <li>المفتاح <strong>لا يتم تصديره أبدًا</strong> داخل ملف النسخة الاحتياطية <code>blackstone-fuel.json</code>، وتقدر تمسحه بضغطة واحدة في أي وقت.</li>
+    </ul>
+
+    <h3>4. الطلبات الخارجية</h3>
+    <ul>
+      <li><strong>Open Food Facts (<code>openfoodfacts.org</code>):</strong> بيُستخدم فقط لما تختار البحث بالاسم أو الباركود أونلاين (مجاني بدون مفتاح).</li>
+      <li><strong>Google Fonts و jsPDF CDN:</strong> لتحميل الخطوط ومكتبة تصدير ملفات PDF.</li>
+      <li>لا يتم تخزين استجابات الـ API الخارجية داخل كاش الـ Service Worker.</li>
+    </ul>
+
+    <h3>5. النسخ الاحتياطي</h3>
+    <p>تقدر تصدّر بياناتك في ملف JSON (<code>blackstone-fuel.json</code>) مع اختيار تضمين صور الأصناف الشخصية (<code>bsfuel_pics</code>) لنقلها لجهاز تاني. استيراد ملف نسخة احتياطية بيستبدل البيانات الحالية بعد التحقق منها وتنظيفها تلقائيًا.</p>
+
+    <h3>6. إخلاء المسؤولية الغذائية والطبية</h3>
+    <p>قيم السعرات والماكروز والنصايح اليومية والأسبوعية هي <strong>تقديرات معلوماتية عامة للبالغين فقط</strong> وليست نصيحة طبية أو تشخيصًا أو خطة علاجية. ملصق المنتج الغذائي هو المرجع الأدق دايمًا، ولو عندك حالة صحية (مثل السكر أو أمراض الكلى أو اضطرابات الأكل)، استشر طبيبك أو أخصائي التغذية قبل الاعتماد على أي أرقام.</p>
+  </section>
+
+  <section class="pv-card" id="en" hidden>
+    <h2>Privacy &amp; Disclaimer</h2>
+    <p class="muted-note">Black Stone Fuel — Last updated: 2026</p>
+
+    <h3>1. Local-Only Storage</h3>
+    <p>All your data (targets, daily meals, plans, and automatic recovery backups) is stored strictly inside your browser using <code>localStorage</code> (<code>bsfit2</code>, <code>bsfit2_prev</code>, <code>bsfit2_day</code>, and custom item photos in <code>bsfuel_pics</code>).</p>
+
+    <h3>2. No Developer Server or Tracking</h3>
+    <p>This app runs as a static Progressive Web App. There is no developer backend, no cloud account, and no tracking or analytics collecting your meals, body weight, or photos.</p>
+
+    <h3>3. Optional Google Gemini API Key</h3>
+    <ul>
+      <li>If you choose to enable AI meal photo analysis, you enter your own <strong>Google Gemini API key</strong> inside the Saved Data &amp; Settings menu.</li>
+      <li>The key stays strictly on your device (<code>localStorage</code> key <code>bsfuel_ai_key</code>) and is sent only to <code>generativelanguage.googleapis.com</code> when you explicitly request photo or dish analysis.</li>
+      <li>Your API key is <strong>never exported</strong> in <code>blackstone-fuel.json</code> backups and can be cleared in one tap at any time.</li>
+    </ul>
+
+    <h3>4. External Requests</h3>
+    <ul>
+      <li><strong>Open Food Facts (<code>openfoodfacts.org</code>):</strong> Called only when you search by product name or barcode online (free, no API key required).</li>
+      <li><strong>Google Fonts &amp; jsPDF CDN:</strong> Used for typography and client-side PDF generation.</li>
+      <li>External API responses are never cached by the Service Worker.</li>
+    </ul>
+
+    <h3>5. Backups</h3>
+    <p>You can export your data as <code>blackstone-fuel.json</code> (optionally including custom photos from <code>bsfuel_pics</code>). Importing a backup validates and repairs the data with <code>heal()</code> before replacing current entries.</p>
+
+    <h3>6. Nutrition &amp; Medical Disclaimer</h3>
+    <p>All calorie, macro, and advice figures are <strong>general informational estimates for adults only</strong> and do not constitute medical advice, diagnosis, or treatment. Always treat the product nutrition label as the primary reference, and consult a doctor or registered dietitian if you have conditions such as diabetes, kidney disease, or specific dietary needs.</p>
+  </section>
+
+  <footer dir="ltr" style="text-align:center;margin-top:auto;padding:20px 0 6px;opacity:.85;font-size:12px;line-height:1.7">
+    <div style="color:#d6bd7e">Designed &amp; developed by Black Stone</div>
+    <div>© 2026 Black Stone. All rights reserved.</div>
+  </footer>
+</main>
+<script>
+const btn=document.getElementById("langBtn"),ar=document.getElementById("ar"),en=document.getElementById("en"),back=document.getElementById("backLink");
+function setLang(l){
+  const isAr=l==="ar";
+  document.documentElement.lang=l;
+  document.documentElement.dir=isAr?"rtl":"ltr";
+  ar.hidden=!isAr; en.hidden=isAr;
+  btn.textContent=isAr?"English":"العربية";
+  back.textContent=isAr?"→ رجوع للتطبيق":"← Back to app";
+}
+try{const s=JSON.parse(localStorage.getItem("bsfit2")||"{}");setLang(s.lang==="en"?"en":"ar")}catch(e){setLang("ar")}
+btn.addEventListener("click",()=>setLang(document.documentElement.lang==="ar"?"en":"ar"));
+</script>
+</body>
+</html>
