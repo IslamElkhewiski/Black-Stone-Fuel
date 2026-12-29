@@ -1,7 +1,7 @@
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";"),n=v=>Math.max(0,+v||0),R=Math.round;
 const day=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.toLocaleDateString("en-CA")};
 let S={units:"us",v:2,kg:0,lang:"en",target:0,sex:"male",days:{}},step="home",date=day(),D=null,busy=0,src=[],undo=null,offRes=[],offErr="",fbPrev="";
-const APP_VERSION="v24",APP_BUILD="2026-12-28 19:46 UTC",APP_BUILD_ISO="2026-12-28T19:46:00Z",SW_CACHE="bsfuel-v24",LAST_CHECK_STORE="bsfuel_last_check";
+const APP_VERSION="v26",APP_BUILD="2026-12-29 12:00 UTC",APP_BUILD_ISO="2026-12-29T12:00:00Z",SW_CACHE="bsfuel-v26",LAST_CHECK_STORE="bsfuel_last_check";
 let upState="ok",localRes=[],offBusy=0,offStatus="",fbUrl="";
 const isOnline=()=>typeof navigator==="undefined"?true:navigator.onLine!==false;
 const validPic=v=>/^data:image\/jpeg;base64,[\w+\/=]+$/.test(v);
@@ -9,8 +9,8 @@ const buildBackup=(withPics=true)=>{const out=JSON.parse(JSON.stringify(S));if(w
 const T=(a,e)=>S.lang=="ar"?a:e;
 const U={g:["جرام","g"],ml:["مللي","ml"],tsp:["معلقة صغيرة","tsp"],tbsp:["معلقة كبيرة","tbsp"],cup:["كوباية","cup"],piece:["قطعة / كيس","piece / packet"],spray:["رشة (بخة)","spray"],bag:["كيس","sachet / bag"],oz:["أونصة","oz"],lb:["رطل (باوند)","lb"],floz:["أونصة سائلة","fl oz"]};
 const COOK={none:["من غير طبخ","No cooking"],boil:["مسلوق","Boiled"],grill:["مشوي","Grilled"],oven:["فرن / إير فراير","Oven / air fryer"],stew:["مطبوخ على النار","Stewed"],fry:["مقلي (سجل الزيت اللي اتشرب)","Fried (log absorbed oil)"]};
-const IC={food:"M6 3v5a3 3 0 0 0 6 0V3M9 3v24M17 21V3c-3 2-4 7-3 10h3",drink:"M7 9h10l-1 12H8zM6 6h12v3H6zM10 6V3h4v3M8 14h8",week:"M4 21V13h3v8M10.500 21V8h3v13M17 21V3h3v24",target:"M12 3a9 9 0 1 0 9 9M12 8a4 4 0 1 0 4 4M12 12l8-8M16 3.500V8h4.500",report:"M8 4H5v17h14V4h-3M8 3h8v4H8zM8 14l3 3 5-6",cam:"M3 8h4l2-3h6l2 3h4v12H3zM12 10a3.500 3.500 0 1 0 .100 0",pic:"M3 4h18v16H3zM3 17l6-6 5 5 3-3 4 4M16 8h.100",days:"M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M8 14h2M14 14h2M8 18h2",save:"M12 3v12M7 10l5 5 5-5M4 17v4h16v-4"};
-const FILL={food:"M6 3h6v5a3 3 0 0 1-6 0zM14 13c-1-3 0-8 3-10v10z",drink:"M7 13h10l-.700 8H7.700zM6 6h12v3H6z",week:"M4 13h3v8H4zM10.500 8h3v13h-3zM17 3h3v24h-3z",target:"M12 8a4 4 0 1 0 4 4h-4z",report:"M5 4h14v17H5z",cam:"M3 8h18v12H3z",pic:"M3 17l6-6 5 5 3-3 4 4v3H3z",days:"M4 5h16v5H4z",save:"M4 17h16v4H4z"};
+const IC={food:"M6 3v5a3 3 0 0 0 6 0V3M9 3v18M17 21V3c-3 2-4 7-3 10h3",drink:"M7 9h10l-1 12H8zM6 6h12v3H6zM10 6V3h4v3M8 14h8",week:"M4 21V13h3v8M10.500 21V8h3v13M17 21V3h3v18",target:"M12 3a9 9 0 1 0 9 9M12 8a4 4 0 1 0 4 4M12 12l8-8M16 3.500V8h4.500",report:"M8 4H5v17h14V4h-3M8 3h8v4H8zM8 14l3 3 5-6",cam:"M3 8h4l2-3h6l2 3h4v12H3zM12 10a3.500 3.500 0 1 0 .100 0",pic:"M3 4h18v16H3zM3 17l6-6 5 5 3-3 4 4M16 8h.100",days:"M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M8 14h2M14 14h2M8 18h2",save:"M12 3v12M7 10l5 5 5-5M4 17v4h16v-4"};
+const FILL={food:"M6 3h6v5a3 3 0 0 1-6 0zM14 13c-1-3 0-8 3-10v10z",drink:"M7 13h10l-.700 8H7.700zM6 6h12v3H6z",week:"M4 13h3v8H4zM10.500 8h3v13h-3zM17 3h3v18h-3z",target:"M12 8a4 4 0 1 0 4 4h-4z",report:"M5 4h14v17H5z",cam:"M3 8h18v12H3z",pic:"M3 17l6-6 5 5 3-3 4 4v3H3z",days:"M4 5h16v5H4z",save:"M4 17h16v4H4z"};
 const ic=k=>`<span class="badge"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path class="soft" d="${FILL[k]}"/><path d="${IC[k]}"/></svg></span>`;
 const CAT={"drink":[["قهوة وشاي","Coffee & tea","بن تركي|Turkish coffee|300|12|40|10|.4|7|tsp;قهوة سريعة|Instant coffee|353|12.2|75.4|0.5|.3|2|tsp;إسبريسو (شوت)|Espresso shot|9|0.1|1.7|0.2|1|30|piece;قهوة فلتر|Filter coffee|1|0.1|0|0|1|240|cup;شاي كيس|Tea bag|1|0|0.3|0|1|240|bag;ماتشا|Matcha|324|30|39|5|.4|2|tsp;شاي أخضر|Green tea|1|0.2|0|0|1|240|cup;ينسون / أعشاب|Herbal tea|1|0|0.2|0|1|240|cup"],["لبن","Milk","كامل الدسم|Whole milk|61|3.1|4.8|3.2|1.03|240|ml;نص دسم|Semi-skim|50|3.3|4.8|2|1.03|240|ml;خالي الدسم|Skim|34|3.4|5|0.1|1.03|240|ml;خالي اللاكتوز|Lactose free|47|3.4|5|1.5|1.03|240|ml;لوز غير محلى|Almond|15|0.6|0.6|1.1|1|240|ml;لبن شوفان|Oat milk|48|1|7|1.5|1.03|240|ml;صويا|Soy milk|54|3.3|6.3|1.8|1.03|240|ml;جوز هند|Coconut drink|20|.2|1|2|1|240|ml;لبن بودرة|Milk powder|496|26.3|38.4|26.7|.5|8|tsp;لبن مكثف|Condensed milk|321|7.9|54.4|8.7|1.3|20|tbsp"],["سكر ومحليات","Sugar","كيس سكر أبيض 4ج|White sugar packet|387|0|100|0|.85|4|bag;سكر أبيض|White sugar|387|0|100|0|.85|4|tsp;سكر بني|Brown sugar|380|0.1|98.1|0|.9|4|tsp;عسل|Honey|304|0.3|82.4|0|1.42|21|tsp;كيس محلي دايت|Sweetener packet|360|0|90|0|.6|1|bag;ستيفيا نقط|Liquid stevia|0|0|0|0|1|1|piece"],["كاكاو","Cocoa","كاكاو خام|Raw cocoa|228|19.6|57.9|13.7|.45|5|tsp;كاكاو محلى|Sweet cocoa mix|380|6|80|4|.55|25|tsp;صوص شوكولاتة|Chocolate syrup|279|2.1|65.1|1.1|1.3|20|tbsp;نوتيلا|Hazelnut spread|539|6|58|31|1.2|20|tbsp"],["عصير وغازي","Juice & soda","عصير برتقال فريش|Orange juice|45|0.7|10.4|0.2|1.04|250|ml;عصير مانجا|Mango nectar|60|.3|15|.1|1.05|250|ml;عصير قصب|Sugarcane juice|74|.2|18|0|1.05|250|ml;مياه غازية عادية|Regular cola|42|0|10.4|0.2|1.04|330|ml;غازية دايت|Diet cola|0|0|0|0|1|330|ml;مشروب طاقة|Energy drink|45|0|11|0|1.04|250|ml"],["إضافات","Extras","كريمة خفق|Whipped cream|257|3.2|12.5|22.2|1|15|tbsp;مبيض قهوة|Creamer powder|546|5|55|35|.45|3|tsp;سيرب نكهة|Flavour syrup|260|0|65|0|1.3|20|tbsp;قرفة|Cinnamon|247|4|80.6|1.2|.52|2|tsp;سكوب بروتين|Whey scoop|400|80|8|6|.4|30|piece;آيس كريم|Ice cream|207|3.5|23.6|11|.6|66|piece;موز (للمشروبات)|Banana (for drinks)|89|1.1|22.8|0.3|.95|118|piece"]],"food":[["بروتين","Protein","لحمة مفرومة 10%|Ground beef 10%|176|20|0|10|.95|110|g;لحمة مفرومة 20%|Ground beef 20%|254|17.2|0|20|.95|110|g;لحمة قليلة الدهن|Lean beef|150|22|0|6|1|100|g;ضاني|Lamb|282|17|0|23|1|100|g;كبدة|Liver|135|20.4|3.9|3.6|1|100|g;سجق|Sausage|300|14|2|26|1|50|piece;صدور فراخ|Chicken breast|120|22.5|0|2.6|1|150|g;ورك من غير جلد|Thigh skinless|121|19.7|0|4.1|1|100|g;فراخ بالجلد|Chicken with skin|215|18.6|0|15.1|1|120|g;ديك رومي|Turkey breast|114|23.3|0|2.3|1|100|g;بلطي|Tilapia|96|20.1|0|1.7|1|120|g;سلمون|Salmon|208|20.4|0|13.4|1|120|g;جمبري|Shrimp|85|20.1|0|0.5|1|100|g;تونة في مية|Tuna in water|86|19.4|0|1|1|140|g;تونة في زيت|Tuna in oil|198|29.1|0|8.2|1|140|g;بيضة|Egg|143|12.6|0.7|9.5|1|50|piece;بياض بيض|Egg white|52|10.9|0.7|0.2|1|33|piece"],["نشويات","Carbs","رز (ني)|Rice raw|365|7.1|80|0.7|.85|45|g;رز (مطبوخ)|Rice cooked|130|2.7|28.2|0.3|.8|158|g;لسان عصفور (ني)|Orzo raw|371|13|75|1.5|.8|50|g;مكرونة (ني)|Pasta raw|371|13|74.7|1.5|.45|80|g;برغل (ني)|Bulgur raw|342|12.3|75.9|1.3|.75|40|g;فريك (ني)|Freekeh raw|340|13|72|2.5|.75|45|g;شوفان|Oats|389|16.9|66.3|6.9|.4|40|g;بطاطس|Potato|77|2|17.5|0.1|.7|170|g;بطاطا|Sweet potato|86|1.6|20.1|0.1|.7|150|g;عيش بلدي|Baladi bread|260|9|52|1.5|.3|90|piece;عيش فينو|Fino roll|280|9|55|3|.3|60|piece;توست|Toast|265|9|49|3|.3|30|piece"],["خضار","Vegetables","خضار مشكل|Mixed veg|65|3|13|.5|.6|100|g;طماطم|Tomato|18|0.9|3.9|0.2|.95|120|piece;خيار|Cucumber|15|0.7|3.6|0.1|.6|100|piece;بصل|Onion|40|1.1|9.3|0.1|.7|110|piece;توم|Garlic|149|6.4|33.1|0.5|.6|3|piece;فلفل|Pepper|20|0.9|4.6|0.2|.5|120|piece;كوسة|Zucchini|17|1.2|3.1|0.3|.6|200|g;باذنجان|Eggplant|25|1|5.9|0.2|.5|250|g;بسلة|Peas|81|5.4|14.4|0.4|.65|80|g;فاصوليا خضرا|Green beans|31|1.8|7|0.2|.5|100|g;جزر|Carrot|41|0.9|9.6|0.2|.6|60|piece;ملوخية|Molokhia|37|5|6|.3|.4|100|g;بامية|Okra|33|1.9|7.5|0.2|.5|100|g;سبانخ|Spinach|23|2.9|3.6|0.4|.3|100|g;بروكلي|Broccoli|34|2.8|6.6|0.4|.4|100|g;خس|Lettuce|17|1.2|3.3|0.3|.2|100|g"],["بقوليات وألبان","Legumes & dairy","فول مدمس|Fava beans|110|7.6|19.6|0.4|1|200|g;عدس (ني)|Lentils raw|352|24.6|63.4|1.1|.85|50|g;حمص مسلوق|Chickpeas|164|8.9|27.4|2.6|.7|100|g;فاصوليا بيضا مسلوقة|White beans|139|9.7|25.1|0.3|.8|100|g;طعمية|Falafel|333|13.3|31.8|17.8|.6|25|piece;زبادي|Yogurt|61|3.5|4.7|3.2|1.03|170|g;زبادي يوناني|Greek yogurt|59|10.2|3.6|0.4|1.05|170|g;قريش|Cottage cheese|98|11.1|3.4|4.3|1|100|g;جبنة بيضا|White cheese|264|14.2|4.1|21.3|1|30|g;جبنة رومي|Aged cheese|390|28|2|30|1|30|g;موتزاريلا|Mozzarella|300|22.2|2.2|22.4|.5|30|g"],["أكلات جاهزة","Dishes","كشري|Koshari|160|5|29|3|.8|350|g;محشي|Stuffed veg|140|3|20|5|.8|300|g;مكرونة بشاميل|Bechamel pasta|180|8|18|8|.9|300|g;شاورما فراخ (ساندوتش)|Chicken shawarma|230|13|22|10|1|250|piece;كباب وكفتة|Kebab & kofta|250|18|3|19|1|200|g;بيتزا (شريحة)|Pizza slice|266|11|33|10|.6|107|piece;برجر|Burger|254|13|24|12|1|220|piece;بطاطس محمرة|French fries|312|3.4|41|15|.5|120|g"],["فاكهة","Fruit","موز|Banana|89|1.1|22.8|0.3|.95|118|piece;تفاح|Apple|52|0.3|13.8|0.2|.8|180|piece;برتقال|Orange|47|0.9|11.8|0.1|.8|130|piece;بلح|Date|282|2.5|75|0.4|.8|8|piece;بطيخ|Watermelon|30|0.6|7.5|0.1|.6|300|g;عنب|Grapes|69|0.7|18.1|0.2|.7|100|g;مانجا|Mango|60|0.8|15|0.4|.8|200|piece;فراولة|Strawberry|32|0.7|7.7|0.3|.6|150|g"],["زيوت ودهون","Oils & fats","زيت أفوكادو|Avocado oil|884|0|0|100|.91|14|tbsp;زيت زيتون|Olive oil|884|0|0|100|.91|14|tbsp;زيت ذرة|Corn oil|900|0|0|100|.92|14|tbsp;زيت عباد الشمس|Sunflower oil|884|0|0|100|.92|14|tbsp;زيت جوز هند|Coconut oil|892|0|0|99.1|.92|14|tbsp;سمنة|Ghee|876|0.3|0|99.5|.91|14|tbsp;زبدة|Butter|717|0.8|0.1|81.1|.95|14|tbsp"],["صوص وإضافات","Sauces & extras","طحينة|Tahini|607|17.9|17.9|56.4|1|15|tbsp;مايونيز|Mayonnaise|680|1|0.6|74.8|.95|14|tbsp;كاتشب|Ketchup|101|1|27.4|0.1|1.15|17|tbsp;صلصة طماطم|Tomato paste|82|4.3|18.9|0.5|1.1|16|tbsp;مكسرات|Nuts|607|20|21|54|.55|28|g;زيتون|Olives|115|0.8|6.3|10.7|.6|4|piece;ملح وتوابل|Salt & spices|0|0|0|0|.6|2|tsp"]]};
 for(const k in CAT)CAT[k]=CAT[k].map(c=>({ar:c[0],en:c[1],items:c[2].split(";").map(r=>{const[ar,en,K,p,cc,f,d,pc,u]=r.split("|");return{ar,en,k:+K,p:+p,c:+cc,f:+f,d:+d,pc:+pc,u}})}));
@@ -58,7 +58,7 @@ if(w=="end")return`${back("more")}${D.kind=="food"&&needsCook()?`<h2>${T("طري
 if(w=="sum")return`${dots(3)}${back("end")}<h2>${T("الملخص","Summary")}</h2>${expand().map(y=>`<div class="row">${esc(line(y))}</div>`).join("")}${D.kind=="drink"&&D.at<0?`<div class="cupbox"><p>${T("شربت الكوباية دي كام مرة النهارده؟","How many of this cup today?")}</p>${btn("cups","−","chip",-1)}<b>☕ ${D.cups||1}</b>${btn("cups","+","chip",1)}<p>${T("الإجمالي","Total")}: <b>${R(t.k*(D.cups||1))}</b> ${T("سعرة","kcal")}</p></div>`:""}${total}${btn("lsave",T("ضيفه ليومي ✓","Add to my day ✓"),"go")}`;
 return`${dots(2)}<h2>${T("اختياراتك","Your items")}</h2>${chosen()}<h2>${T("في إضافات تانية؟","Any additions?")}</h2><div class="two">${btn("w",T("نعم","Yes"),"go","cat")}${btn("w",T("لا","No"),"go","end")}</div>${total}`}
 async function makeThumbDataUrl(file){const u=URL.createObjectURL(await toJpeg(file)),im=new Image();im.src=u;await im.decode();const c=document.createElement("canvas"),m=Math.min(im.width,im.height);c.width=c.height=160;c.getContext("2d").drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,160,160);URL.revokeObjectURL(u);return c.toDataURL("image/jpeg",.8)}
-async function scanBarcodeFromFile(file){try{if(!("BarcodeDetector"in window))return zxingScan(file);const det=new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e","code_128"]}),bm=await createImageBitmap(file),res=await det.detect(bm);bm.close?.();return res&&res[0]&&res[0].rawValue?String(res[0].rawValue):null}catch(e){return null}}
+async function scanBarcodeFromFile(file){try{if(!("BarcodeDetector"in window))return zxingScan(file);const det=new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e","code_128"]}),bm=await createImageBitmap(file),res=await det.detect(bm);bm.close?.();return res&&res[0]&&res[0].rawValue?String(res[0].rawValue):zxingScan(file)}catch(e){return zxingScan(file)}}
 const isBarcode=q=>/^\d{8,14}$/.test(String(q||"").trim());
 const buildOffBarcodeUrl=code=>`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(String(code||"").trim())}.json`;
 const buildOffSearchUrl=q=>`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(String(q||"").trim())}&search_simple=1&action=process&json=1&page_size=12&fields=product_name,product_name_en,product_name_ar,brands,code,nutriments,serving_size,serving_quantity,image_small_url`;
@@ -343,7 +343,12 @@ const room=h=>{if(y+h>1640){flush();fresh()}};
 for(const k of["food","drink"]){const l=get().meals.filter(m=>m.kind==k);if(!l.length)continue;const[,a,e,c]=KIND[k];room(150);box(70,y,1050,64,c);text(T(a,e)+" · "+R(sum(l.flatMap(m=>m.parts)).k),95,y+44,32,"#fff");y+=100;
 for(const m of l){room(140);text(mname(m),80,y,28,c);y+=38;text(meta(m),80,y,22,"#666");y+=44;for(const p of m.parts){room(80);text(`${T(p.ar,p.en)} — ${p.qty} ${T(...uname(p,p.u))}`,100,y,26,"#222");text(R(sum([p]).k)+"",1100,y,26,"#111",T("left","right"));text(det(p),100,y+32,21,"#666");box(70,y+46,1050,2,"#e4e4e4");y+=84}y+=14}}
 const tips=dayTips().flatMap(t=>(t[1].match(/.{1,70}(\s|$)/g)||[t[1]]));if(tips.length){room(100);text(T("نصايح اليوم","Today’s advice"),80,y+30,32,"#8c6420");y+=80;for(const l of tips){room(44);text(l,100,y,26,"#222");y+=44}}const f=facts();if(f.length){room(80+f.length*44);text(T("تفاصيل اليوم","Day details"),80,y+30,32,"#8c6420");y+=80;f.forEach(l=>{text(l,100,y,26,"#222");y+=44})}flush();await give(`day-${date}.pdf`,doc.output("blob"))}
-async function give(filename,data){try{const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data])),a=document.createElement("a");a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return true}catch(e){say(T("التنزيل ما تمش.","Download did not work."));return false}}
+async function give(filename,data){try{const blob=data instanceof Blob?data:new Blob([data]);
+if(blob.type==="application/pdf"&&navigator.maxTouchPoints>0){try{const f=new File([blob],filename,{type:blob.type});if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});return true}}catch(e){if(e.name==="AbortError")return false}}
+const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return true}catch(e){say(T("التنزيل ما تمش.","Download did not work."));return false}}
+const JSPDF="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+const loadPdfLib=()=>window.jspdf?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement("script");s.src=JSPDF;s.onload=ok;s.onerror=()=>{s.remove();no(new Error("jspdf"))};document.head.appendChild(s)});
+async function safePdf(make){try{say(T("بجهّز الـPDF…","Preparing PDF…"));await loadPdfLib();say("");await make()}catch(e){console.error(e);say(T("الـPDF ما اتعملش. افتح النت وجرّب تاني.","The PDF failed. Go online and try again."))}}
 async function pdf(lines,name){await document.fonts.ready;const doc=new jspdf.jsPDF({unit:"pt",format:"a4"}),c=document.createElement("canvas");c.width=1190;c.height=1684;const x=c.getContext("2d"),X=T(1110,80);
 for(let i=0;i<lines.length;i+=27){x.fillStyle="#fff";x.fillRect(0,0,1190,1684);x.fillStyle="#111";x.fillRect(0,0,1190,150);x.direction=T("rtl","ltr");x.textAlign=T("right","left");x.fillStyle="#fff";x.font="bold 44px Inter,'IBM Plex Sans Arabic',system-ui,sans-serif";x.fillText("Black Stone Fuel",X,95);x.fillStyle="#111";x.font="28px Inter,'IBM Plex Sans Arabic',system-ui,sans-serif";lines.slice(i,i+27).forEach((l,j)=>x.fillText(l,X,220+j*52,1030));if(i)doc.addPage();doc.addImage(c.toDataURL("image/jpeg",.85),"JPEG",0,0,595,842)}
 await give(name,doc.output("blob"))}
@@ -390,14 +395,14 @@ if(a=="pick"){D.amt=$("#amt").value;D.more=$("#more").value;D.ans[i]=D.ans[i]==b
 if(a=="calc"){D.amt=$("#amt").value.trim();D.more=$("#more").value;compute()}
 if(a=="range"){D.pick=i;render()}
 if(a=="done")store(D.res.map(x=>{const m=x.k?x[D.pick]/x.k:1,h=100/x.g;return{ar:x.ar,en:x.en,k:x[D.pick]*h,p:x.p*m*h,c:x.c*m*h,f:x.f*m*h,u:"g",qty:x.g}}));
-if(["plus","minus","drop"].includes(a)){const[j,k]=i.split(":"),m=get().meals[j],x=m.parts[k],st=x.u=="g"||x.u=="ml"?10:.5;if(a=="drop"){if(!b.dataset.ok){b.dataset.ok=1;return b.textContent=T("اضغط تاني","Tap again")}m.parts.splice(k,1);if(!m.parts.length)get().meals.splice(j,1)}else x.qty=Math.max(0,x.qty+(a=="plus"?st:-st));undo=null;save();render()}
+if(["plus","minus","drop"].includes(a)){const[j,k]=i.split(":"),m=get().meals[j],x=m.parts[k],st=x.u=="g"||x.u=="ml"?10:x.u=="lb"?.25:.5;if(a=="drop"){if(!b.dataset.ok){b.dataset.ok=1;return b.textContent=T("اضغط تاني","Tap again")}m.parts.splice(k,1);if(!m.parts.length)get().meals.splice(j,1)}else x.qty=Math.round(Math.max(Math.min(st,x.qty),x.qty+(a=="plus"?st:-st))*100)/100;undo=null;save();render()}
 if(a=="end"){make().status="done";save();go("report")}
 if(a=="plan"){if(date<=day()){const from=get(),to=day(1);if(!get(to).meals.length)S.days[to]={status:"plan",meals:JSON.parse(JSON.stringify(from.meals))};date=to}make().status="plan";undo=null;save();go("report");say(T("دي خطة يوم ","Plan for ")+date)}
 if(a=="suggest")suggest();
 if(a=="undo"&&undo&&undo.date==date){get().meals.flatMap(m=>m.parts).forEach((x,k)=>x.qty=undo.q[k]);undo=null;save();render()}
 if(a=="open"){date=i;undo=null;go("home")}
-if(a=="pdf")dayPdf();
-if(a=="wpdf")pdf([...weekLines(),"",...weekTips().flatMap(t=>(t[1].match(/.{1,70}(\s|$)/g)||[t[1]]))],`week-${day()}.pdf`);
+if(a=="pdf")safePdf(dayPdf);
+if(a=="wpdf")safePdf(()=>pdf([...weekLines(),"",...weekTips().flatMap(t=>(t[1].match(/.{1,70}(\s|$)/g)||[t[1]]))],`week-${day()}.pdf`));
 if(a=="export"){const d=JSON.stringify(buildBackup(true));localStorage.setItem("bsfuel_last_export",Date.now());if(!await give("blackstone-fuel.json",d)){const o=$("#out");o.hidden=false;o.value=d}}});
 document.addEventListener("input",e=>{if(e.target.id=="q")D.name=e.target.value;if(e.target.id=="own")D.own=e.target.value;if(e.target.id=="offq")D.offQ=e.target.value});
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target&&e.target.id==="offq"){e.preventDefault();D.offQ=e.target.value.trim();runOffSearch(D.offQ)}});
@@ -444,38 +449,56 @@ function syncUpCard(){
     for(const b of document.querySelectorAll("[data-unit]"))b.classList?.toggle?.("on",b.dataset.unit===S.units);
   }
 }
+let lastError="";
+window.addEventListener?.("error",e=>{lastError=String(e.message||"")});
+window.addEventListener?.("unhandledrejection",e=>{lastError=String(e.reason&&e.reason.message||e.reason||"")});
+async function diagnose(){
+  const found=[],fixed=[];
+  const run=async(name,fn)=>{try{await fn()}catch(e){console.error(e);found.push(name)}};
+  await run(T("فحص الحسابات","calculation check"),()=>{const bad=selfTest();if(bad.length)found.push(T("حسابات: ","calculations: ")+bad.slice(0,3).join(", "))});
+  await run(T("فحص البيانات","data check"),()=>{const c=heal();if(c){save();render();fixed.push(T(`${c} قيمة غلط`,`${c} bad values`))}});
+  await run(T("فحص الأيقونات","icon check"),()=>{const box=document.createElement("div");box.style.cssText="position:absolute;visibility:hidden";document.body.appendChild(box);
+    const off=Object.keys(IC).filter(k=>{box.innerHTML=ic(k);const b=box.querySelector("svg").getBBox();return b.x<-.5||b.y<-.5||b.x+b.width>24.5||b.y+b.height>24.5});
+    box.remove();if(off.length)found.push(T("أيقونات خارجة: ","icons out of bounds: ")+off.join(", "))});
+  await run(T("فحص التنسيق","layout check"),()=>{fit();const h=document.documentElement;if(h.scrollWidth>h.clientWidth+1)found.push(T("الشاشة أعرض من الموبايل","page wider than screen"));
+    const broken=[...document.images].filter(i=>i.complete&&!i.naturalWidth).length;if(broken)found.push(T(`${broken} صورة مش بتفتح`,`${broken} broken images`))});
+  await run(T("مكتبة الـPDF","PDF library"),async()=>{if(!window.jspdf){await loadPdfLib();fixed.push("PDF")}});
+  await run(T("ملفات الأوفلاين","offline files"),async()=>{if(!("caches"in window)||!isOnline()||!(await caches.has(SW_CACHE)))return;const c=await caches.open(SW_CACHE);let added=0;
+    for(const f of ["./index.html","./style.css","./app.js","./photo.js","./usda.js","./nav.js","./help.js","./dropdown.js"])if(!(await c.match(f))){await c.add(f);added++}
+    if(added)fixed.push(T(`${added} ملف ناقص`,`${added} missing files`))});
+  if(lastError){found.push(T("خطأ في الكود: ","code error: ")+lastError.slice(0,80));lastError=""}
+  return(fixed.length?T(" · اتصلّح: "," · Fixed: ")+fixed.join(", "):"")+(found.length?T(" · محتاج مراجعة: "," · Needs review: ")+found.join(" | "):T(" · الفحص سليم ✓"," · Checks passed ✓"));
+}
 async function checkForUpdate(){
   const ub=$("#updBtn");
-  if(!isOnline()){upState="offline";syncUpCard();say(T("إنت أوفلاين دلوقتي. جرّب لما النت يرجع.","Offline — try when connected."));return}
-  upState="checking";
   if(ub){ub.disabled=true;ub.classList.add("spinning")}
-  syncUpCard();
-  say(T("بفحص أحدث نسخة على GitHub…","Checking GitHub for updates…"));
   try{
+    if(!isOnline()){upState="offline";syncUpCard();const r=await diagnose();say(T("إنت أوفلاين","Offline")+r);return}
+    upState="checking";syncUpCard();
+    say(T("بفحص التحديثات والأخطاء…","Checking for updates and errors…"));
     const res=await fetch(`./sw.js?t=${Date.now()}`,{cache:"no-store"});
-    const txt=res.ok?await res.text():"";
-    const m=txt.match(/bsfuel-v\d+/);
-    const remote=m?m[0]:SW_CACHE;
+    if(!res.ok)throw new Error("http "+res.status);
+    const remote=((await res.text()).match(/bsfuel-v\d+/)||[SW_CACHE])[0];
     try{localStorage.setItem(LAST_CHECK_STORE,new Date().toISOString())}catch(e){}
-    const reg=("serviceWorker"in navigator)?await navigator.serviceWorker.getRegistration():null;
-    if(reg){try{await reg.update()}catch(e){}}
-    const waiting=reg&&reg.waiting;
-    if(waiting||remote!==SW_CACHE){
+    if(remote!==SW_CACHE){
       upState="update";syncUpCard();
-      say(T(`لقينا إصدار جديد (${remote}). جاري التحديث…`,`Update found (${remote}). Reloading…`));
-      if(waiting)waiting.postMessage({type:"SKIP_WAITING"});
-      if("caches"in window){
-        const keys=await caches.keys();
-        await Promise.all(keys.filter(k=>k.startsWith("bsfuel-")&&k!==remote).map(k=>caches.delete(k)));
+      say(T(`لقينا إصدار جديد (${remote}). جاري التحديث…`,`Update found (${remote}). Updating…`));
+      const reg=("serviceWorker"in navigator)?await navigator.serviceWorker.getRegistration():null;
+      if(reg){
+        await reg.update();
+        const w=reg.installing||reg.waiting;
+        if(w){w.postMessage({type:"SKIP_WAITING"});
+          await new Promise(ok=>{const done=()=>{if(w.state==="activated"||w.state==="redundant")ok()};w.addEventListener("statechange",done);done();setTimeout(ok,20000)});
+          if(w.state==="redundant")throw new Error("install failed")}
       }
-      setTimeout(()=>location.reload(),650);
-      return;
+      location.reload();return;
     }
     upState="ok";syncUpCard();
-    say(T(`أنت على أحدث إصدار · ${APP_VERSION}`,`Up to date · ${APP_VERSION}`));
+    const r=await diagnose();
+    say(T(`أنت على أحدث إصدار · ${APP_VERSION}`,`Up to date · ${APP_VERSION}`)+r);
   }catch(e){
-    upState="ok";syncUpCard();
-    say(T("ما قدرش يفحص التحديثات دلوقتي.","Could not check for updates right now."));
+    console.error(e);upState="ok";syncUpCard();
+    say(T("التحديث ما تمش دلوقتي. جرّب تاني.","The update did not finish. Try again."));
   }finally{
     if(ub){ub.disabled=false;ub.classList.remove("spinning")}
   }
