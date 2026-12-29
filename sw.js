@@ -1,10 +1,11 @@
-const C = "bsfuel-v19";
+const C = "bsfuel-v22";
 const PRECACHE = [
   "./",
   "./index.html",
   "./style.css",
   "./app.js",
   "./photo.js",
+  "./usda.js",
   "./manifest.webmanifest",
   "./privacy.html",
   "./icons/favicon.png",
@@ -17,7 +18,8 @@ const PRECACHE = [
 const NO_CACHE_HOSTS = [
   "openfoodfacts.org",
   "huggingface.co",
-  "hf.co"
+  "hf.co",
+  "api.nal.usda.gov"
 ];
 
 self.addEventListener("install", e => {

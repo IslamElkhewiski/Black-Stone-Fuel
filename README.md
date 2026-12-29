@@ -1,9 +1,9 @@
-# Black Stone Fuel (v19)
+# Black Stone Fuel (v22)
 
 English / Arabic calorie tracker PWA — **100% standalone, zero API keys, zero setup.** Default **English (`LTR`)** with instant Arabic (`RTL`) toggle.
 
-## What's New in v19
-- **Version:** `v19` (`bsfuel-v19`), built `2026-12-28 19:46 UTC`.
+## What's New in v22
+- **Version:** `v22` (`bsfuel-v22`), built `2026-12-28 19:46 UTC`.
 - **Clean Modern Typography:**
   - **English (`en` / `ltr`):** **`Inter`** (400–800) with crisp system sans fallback (`SF Pro`, `system-ui`, `Segoe UI`), tight bold headings (`-0.02em`), tracked uppercase micro-labels (`0.08em`), and **`tabular-nums`** for aligned calorie, macro, weight, and calendar figures.
   - **Arabic (`ar` / `rtl`):** **`IBM Plex Sans Arabic`** (400–700) with zero uppercase letter-spacing and comfortable `1.5` line-height.
