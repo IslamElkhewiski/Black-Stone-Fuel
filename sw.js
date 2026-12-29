@@ -1,4 +1,4 @@
-const C = "bsfuel-v22";
+const C = "bsfuel-v23";
 const PRECACHE = [
   "./",
   "./index.html",
@@ -6,6 +6,8 @@ const PRECACHE = [
   "./app.js",
   "./photo.js",
   "./usda.js",
+  "./nav.js",
+  "./help.js",
   "./manifest.webmanifest",
   "./privacy.html",
   "./icons/favicon.png",

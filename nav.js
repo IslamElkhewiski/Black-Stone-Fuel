@@ -1,0 +1,30 @@
+// Back / Home bar on every screen
+const navStack=[];let navLast=null,navBack=false;
+const navSnap=()=>({key:[step,date,D&&D.stage,D&&D.w,D&&D.c].join("|"),step,date,D:D&&{...D,tray:(D.tray||[]).map(x=>({...x})),parts:[...(D.parts||[])]}});
+const navBar=document.createElement("div");
+navBar.style.cssText="position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;gap:8px;padding:6px 0;background:var(--bg,#08090a)";
+navBar.innerHTML='<button type="button" class="chip" id="navBack"></button><button type="button" class="chip" id="navHome"></button><button type="button" class="chip" id="navHelp" style="margin-inline-start:auto"></button>';
+document.querySelector("#v").before(navBar);
+function navSync(){
+  const away=step!=="home"&&!!S.target;
+  navBar.children[0].textContent=T("→ رجوع","← Back");
+  navBar.children[1].textContent=T("✖ إلغاء","✖ Cancel");
+  navBar.children[2].textContent=T("❓ طريقة الاستخدام","❓ How to use");
+  navBar.children[0].hidden=navBar.children[1].hidden=!away;
+}
+const baseRender=render;
+render=function(){
+  baseRender();
+  const now=navSnap();
+  if(step==="home")navStack.length=0;
+  else if(!navBack&&navLast&&navLast.key!==now.key)navStack.push(navLast);
+  navLast=now;navSync();
+};
+navBar.addEventListener("click",e=>{
+  const id=e.target.id;
+  if(id!=="navBack"&&id!=="navHome")return;
+  const p=id==="navBack"?navStack.pop():null;
+  if(p){step=p.step;date=p.date;D=p.D}else{step="home";D=null;navStack.length=0}
+  navBack=true;render();navBack=false;
+});
+navLast=navSnap();navSync();
