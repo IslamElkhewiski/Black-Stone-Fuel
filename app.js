@@ -1,7 +1,7 @@
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";"),n=v=>Math.max(0,+v||0),R=Math.round;
 const day=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.toLocaleDateString("en-CA")};
 let S={units:"us",v:2,kg:0,lang:"en",target:0,sex:"male",days:{}},step="home",date=day(),D=null,busy=0,src=[],undo=null,offRes=[],offErr="",fbPrev="";
-const APP_VERSION="v26",APP_BUILD="2026-12-29 12:00 UTC",APP_BUILD_ISO="2026-12-29T12:00:00Z",SW_CACHE="bsfuel-v26",LAST_CHECK_STORE="bsfuel_last_check";
+const APP_VERSION="v27",APP_BUILD="2026-12-29 12:00 UTC",APP_BUILD_ISO="2026-12-29T12:00:00Z",SW_CACHE="bsfuel-v27",LAST_CHECK_STORE="bsfuel_last_check";
 let upState="ok",localRes=[],offBusy=0,offStatus="",fbUrl="";
 const isOnline=()=>typeof navigator==="undefined"?true:navigator.onLine!==false;
 const validPic=v=>/^data:image\/jpeg;base64,[\w+\/=]+$/.test(v);
