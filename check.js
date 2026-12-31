@@ -121,14 +121,14 @@ eval(code + `
 
   // 10. v14 contract checks (sw.js, version badge, default en/ltr, no nagging Cloud AI prompt)
   const swTxt = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-  assert(swTxt.includes("bsfuel-v42"), "sw.js missing bsfuel-v42");
+  assert(swTxt.includes("bsfuel-v41"), "sw.js missing bsfuel-v41");
   assert(swTxt.includes("SKIP_WAITING"), "sw.js missing SKIP_WAITING message handler");
   assert(swTxt.includes("privacy.html"), "sw.js missing privacy.html precache");
   assert(swTxt.includes("openfoodfacts.org"), "sw.js missing openfoodfacts.org bypass");
   assert(swTxt.includes("generativelanguage.googleapis.com"), "sw.js must exclude Gemini API from cache");
-  assert(APP_VERSION === "v42", "APP_VERSION must be v34");
+  assert(APP_VERSION === "v41", "APP_VERSION must be v34");
   assert(/\\d{4}-\\d{2}-\\d{2}\\s+\\d{2}:\\d{2}/.test(APP_BUILD), "APP_BUILD must include date and time");
-  assert(SW_CACHE === "bsfuel-v42", "SW_CACHE must match bsfuel-v42");
+  assert(SW_CACHE === "bsfuel-v41", "SW_CACHE must match bsfuel-v41");
 
   const idxTxt = fs.readFileSync(path.join(root, "index.html"), "utf8");
   assert(idxTxt.includes('<html lang="en" dir="ltr">'), "index.html must default to en/ltr");
@@ -205,7 +205,7 @@ if (fail.length) {
   for (const m of fail) console.error(" - " + m);
   process.exit(1);
 }
-console.log("All checks passed (integrity, US catalog, Atwater, units, fry oil, migration, heal, backup security, SW v42 + Photo Search Fix + Open Food Facts Parser)");
+console.log("All checks passed (integrity, US catalog, Atwater, units, fry oil, migration, heal, backup security, SW v41 + Photo Search Fix + Open Food Facts Parser)");
 
 // How-to-use guide must match the buttons in the code
 {const rd=f=>fs.readFileSync(path.join(root,f),"utf8");

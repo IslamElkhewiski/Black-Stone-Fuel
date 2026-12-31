@@ -101,9 +101,8 @@ const GUIDE_ICONS={
 
 // Single-source bilingual guide (EN + Egyptian AR)
 // RULE for any person or AI editing this app: read AI_INSTRUCTIONS.md and update this guide with every change.
-const GUIDE_VERSION="v42";
+const GUIDE_VERSION="v41";
 const GUIDE_DATA=[
-  {"id": "new42", "icon": "start", "accent": "#65d49c", "en": {"title": "What's new in v42", "sub": "Latest update", "steps": ["🖼️ Fixed the corrupted header WebP logo so it loads crisply everywhere.", "🧹 Synced README, build timestamp, and cleaned leftover internal Egyptian food tokens.", "🛡️ Verified all 79 buttons, API key backup exclusion, and graceful Free-Tier estimate fallback."], "badges": ["v42", "Logo Fix"]}, "ar": {"title": "الجديد في v42", "sub": "آخر تحديث", "steps": ["🖼️ تم إصلاح اللوجو الأساسي في الهيدر ليعمل بوضوح كامل في كل المتصفحات.", "🧹 تم توحيد رقم الإصدار وتاريخ البناء في README والصفحة الرئيسية وإزالة أي بقايا داخلية.", "🛡️ تم التحقق من جميع الـ 79 زرًا وحماية مفاتيح API من النسخ الاحتياطي."], "badges": ["v42", "إصلاح اللوجو"]}},
   {"id": "new41", "icon": "start", "accent": "#65d49c", "en": {"title": "What's new in v41", "sub": "Latest update", "steps": ["🍔 Full restaurant menus are gone: pick or type a place, type the item, tap Find item.", "🍟 Sizes and combo options appear to choose from.", "📷 You can take or upload a photo of the item.", "🏠 Home drinks are back: coffee, milk, sugar, chocolate, juice and extras, by spoon or gram."], "badges": ["Fast add", "Home drinks"]}, "ar": {"title": "الجديد في v41", "sub": "آخر تحديث", "steps": ["🍔 اتشالت منيوهات المطاعم الكاملة: اختار المكان أو اكتبه، اكتب المنتج، ودوس هات المنتج.", "🍟 الأحجام واختيارات الكومبو بتظهر تختار منها.", "📷 تقدر تصوّر المنتج أو ترفع صورته.", "🏠 مشروبات البيت رجعت: قهوة ولبن وسكر وشوكولاتة وعصاير وإضافات، بالمعلقة أو الجرام."], "badges": ["إضافة سريعة", "مشروبات البيت"]}},
   {
     id:"start",icon:"start",accent:"#d9a941",
@@ -336,7 +335,7 @@ function renderGuideHtml(){
   <div class="hg-wrap" dir="${dir}">
     <div class="hg-top">
       <button type="button" class="hg-close" id="helpClose">${t("→ رجوع","← Back")}</button>
-      <span class="hg-ver">Black Stone Fuel · ${typeof APP_VERSION!=="undefined"?APP_VERSION:"v42"}</span>
+      <span class="hg-ver">Black Stone Fuel · ${typeof APP_VERSION!=="undefined"?APP_VERSION:"v41"}</span>
     </div>
     <div class="hg-hero">
       <h2>${t("دليل استخدام التطبيق","How to Use Black Stone Fuel")}</h2>
