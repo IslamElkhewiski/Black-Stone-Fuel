@@ -228,13 +228,13 @@ async function fetchBrandLiveMenu(brandName,forceRefresh=false){
   const chain=String(brandName||"").trim();
   if(!chain)throw new Error("EMPTY_CHAIN");
   const cacheKey=chain.toLowerCase();
-  if(!forceRefresh&&brandMenuCache[cacheKey])return{...brandMenuCache[cacheKey],from_cache:true};
+  if(!forceRefresh&&brandMenuCache[cacheKey]&&Date.now()-(brandMenuCache[cacheKey].fetched_at||0)<3*864e5)return{...brandMenuCache[cacheKey],from_cache:true};
   if(!isOnline())throw new Error("OFFLINE");
   const key=typeof getGemKey==="function"?getGemKey():"";
   if(!key)throw new Error("NO_KEY");
-  const model=typeof getGemModel==="function"?getGemModel():"gemini-2.5-flash";
-  const prompt=`Search for the current official US menu nutrition facts for "${chain}".
-Return ONLY a single valid JSON object listing a FULL categorized menu of 16 to 24 popular current items spanning ALL available categories (Burgers/Entrees, Chicken, Sides/Fries, Breakfast, Salads, Desserts, Drinks, Sauces) with exact keys:
+  const model=typeof getGemModel==="function"?getGemModel():"gemini-3.8-flash";
+  const prompt=`Today is ${new Date().toISOString().slice(0,10)}. Search the official website for the NEWEST current US menu and nutrition facts for "${chain}".
+Return ONLY a single valid JSON object listing a FULL categorized menu of 30 to 40 current items, including new and limited-time ones, spanning ALL available categories (Burgers/Entrees, Chicken, Sides/Fries, Breakfast, Salads, Desserts, Drinks, Sauces) with exact keys:
 {"chain":"${chain}","items":[{"name_en":"Item name","name_ar":"Arabic name","category":"Burgers/Entrees|Chicken|Sides/Fries|Breakfast|Salads|Desserts|Drinks|Sauces","kcal":0,"kcal_min":0,"kcal_max":0,"p":0,"c":0,"f":0,"serving_g":220,"serving_note":"Short note on serving/sauces","confidence":"high|medium|low"}]}
 Use published official US calorie/macro values per single item/serving. No markdown fences, no extra prose.`;
 
@@ -244,15 +244,14 @@ Use published official US calorie/macro values per single item/serving. No markd
     try{
       const body={
         contents:[{parts:[{text:prompt}]}],
-        generationConfig:{temperature:0.1}
+        generationConfig:{}
       };
       if(withGrounding){
         body.tools=[{google_search:{}}];
       }else{
         body.generationConfig.responseMimeType="application/json";
       }
-      const url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
-      const res=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},signal:ctrl.signal,body:JSON.stringify(body)});
+      const res=await gemFetch(key,model,body,ctrl.signal);
       if(!res.ok){
         const errTxt=await res.text().catch(()=>"");
         throw new Error(`HTTP_${res.status}:${errTxt.slice(0,180)}`);
@@ -271,14 +270,14 @@ Use published official US calorie/macro values per single item/serving. No markd
     data=await callApi(true);
   }catch(e){
     const msg=String(e&&e.message||e||"");
-    if(/HTTP_400|google_search|tool|not supported|unknown name/i.test(msg)){
+    if(/HTTP_400|HTTP_429|google_search|tool|not supported|unknown name/i.test(msg)){
       grounded=false;
       data=await callApi(false);
     }else{
       throw e;
     }
   }
-  const text=data?.candidates?.[0]?.content?.parts?.[0]?.text||"";
+  const text=gemText(data);
   const parsed=parseBrandMenuJson(text,chain);
   const sources=grounded?extractGroundingSources(data):[];
   const result={
@@ -304,7 +303,7 @@ async function fetchDrinkBrandLiveMenu(brandName,forceRefresh=false){
   if(typeof navigator!=="undefined"&&navigator.onLine===false)throw new Error("OFFLINE");
   const key=typeof getGemKey==="function"?getGemKey():"";
   if(!key)throw new Error("NO_KEY");
-  const model=typeof getGemModel==="function"?getGemModel():"gemini-2.5-flash";
+  const model=typeof getGemModel==="function"?getGemModel():"gemini-3.8-flash";
   const endpoint=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
   const prompt=`Find the current official menu nutrition for "${brand}" in the United States, covering a FULL categorized menu across ALL available categories: Hot Coffee, Iced Coffee/Cold Brew, Espresso/Lattes, Refreshers, Tea & Boba, Smoothies, Cakes & Pastries, Bakery, Breakfast/Food. Return ONLY a strict JSON object with this exact shape (no markdown fences, no commentary):
 {"chain":"${brand}","items":[{"name_en":"...","name_ar":"...","category":"Hot Coffee|Iced Coffee/Cold Brew|Espresso/Lattes|Refreshers|Tea & Boba|Smoothies|Cakes & Pastries|Bakery|Breakfast/Food","kcal":0,"kcal_min":0,"kcal_max":0,"p":0,"c":0,"f":0,"serving_g":240,"serving_note":"e.g. Grande 16oz Iced / Tall / Venti / Slice / Piece","confidence":"high|medium|low"}]}

@@ -5,9 +5,9 @@ const GEM_KEY_STORE="bsfuel_gemini_key";
 const GEM_MODEL_STORE="bsfuel_gemini_model";
 const GEM_AUTO_STORE="bsfuel_gemini_auto";
 const GEM_VERIFIED_STORE="bsfuel_gemini_verified";
-const GEM_MODELS=["gemini-2.5-flash","gemini-2.0-flash"];
-const GEM_DEFAULT_MODEL="gemini-2.5-flash";
-const GEM_TIMEOUT_MS=25000;
+const GEM_MODELS=["gemini-3.8-flash","gemini-3.5-flash-lite"];
+const GEM_DEFAULT_MODEL="gemini-3.8-flash";
+const GEM_TIMEOUT_MS=45000;
 let aiModel=null,aiBusy=false,gemBusy=false;
 
 function getGemKey(){try{return(localStorage.getItem(GEM_KEY_STORE)||"").trim()}catch(e){return""}}
@@ -19,6 +19,17 @@ function setGemAuto(on){try{localStorage.setItem(GEM_AUTO_STORE,on?"1":"0");retu
 function isGemVerified(){try{return localStorage.getItem(GEM_VERIFIED_STORE)==="1"&&!!getGemKey()}catch(e){return false}}
 function setGemVerified(ok){try{if(ok)localStorage.setItem(GEM_VERIFIED_STORE,"1");else localStorage.removeItem(GEM_VERIFIED_STORE);return true}catch(e){return false}}
 
+// One place for every Gemini call: key in a header; if a model is retired (404), try the next one
+async function gemFetch(key,model,body,signal){
+  let res;
+  for(const m of [model,...GEM_MODELS.filter(x=>x!==model)]){
+    res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},signal,body:JSON.stringify(body)});
+    if(res.status!==404)break;
+  }
+  return res;
+}
+const gemText=d=>(d?.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||"").join("");
+
 // Lightweight live verification ping for "Check & Save" button
 async function verifyGemKey(key,model){
   if(!isOnline())throw new Error("OFFLINE");
@@ -28,13 +39,7 @@ async function verifyGemKey(key,model){
   const ctrl=new AbortController();
   const timer=setTimeout(()=>ctrl.abort(),15000);
   try{
-    const url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(k)}`;
-    const res=await fetch(url,{
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      signal:ctrl.signal,
-      body:JSON.stringify({contents:[{parts:[{text:"Reply with OK"}]}],generationConfig:{maxOutputTokens:8,temperature:0}})
-    });
+    const res=await gemFetch(k,m,{contents:[{parts:[{text:"Reply with OK"}]}]},ctrl.signal);
     if(!res.ok){
       const errTxt=await res.text().catch(()=>"");
       throw new Error(`HTTP_${res.status}:${errTxt.slice(0,120)}`);
@@ -111,7 +116,8 @@ function geminiErrorMsg(err){
   if(msg==="OFFLINE")return T("إنت أوفلاين. جرّب الباركود أو الإدخال اليدوي.","You are offline. Try barcode scan or manual entry.");
   if(msg==="NO_KEY")return T("مفيش مفتاح Gemini محفوظ. أضفه من الإعدادات أو استخدم البحث المجاني.","No Gemini key saved. Add it in settings or use free search.");
   if(msg==="TIMEOUT"||err?.name==="AbortError")return T("الطلب خد وقت طويل. جرّب تاني أو أدخل البيانات يدويًا.","Request timed out. Retry or enter values manually.");
-  if(/400|401|403|API_KEY_INVALID|PERMISSION_DENIED/i.test(msg))return T("مفتاح Gemini غير صالح أو مالوش صلاحية. راجعه في الإعدادات.","Gemini API key is invalid or unauthorized. Check it in settings.");
+  if(/HTTP_404/.test(msg))return T("موديل Gemini ده مش متاح. حدّث التطبيق أو غيّر الموديل.","This Gemini model is unavailable. Update the app or change the model.");
+  if(/HTTP_40[13]|API_KEY_INVALID|API key not valid|PERMISSION_DENIED/i.test(msg))return T("مفتاح Gemini غير صالح أو مالوش صلاحية. راجعه في الإعدادات.","Gemini API key is invalid or unauthorized. Check it in settings.");
   if(/429|RESOURCE_EXHAUSTED|quota/i.test(msg))return T("عدّيت حد الاستخدام (Quota). استنى شوية أو استخدم البحث المجاني.","Quota/rate limit reached. Wait a moment or use free search.");
   return T("ما قدرتش أحلل الصورة عبر Gemini. جرّب البحث أو الإدخال اليدوي.","Could not analyze photo with Gemini. Try search or manual entry.");
 }
@@ -128,22 +134,13 @@ If a nutrition label is visible, read exact published values. No markdown fences
   const ctrl=new AbortController();
   const timer=setTimeout(()=>ctrl.abort(),GEM_TIMEOUT_MS);
   try{
-    const url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
-    const res=await fetch(url,{
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      signal:ctrl.signal,
-      body:JSON.stringify({
-        contents:[{parts:[{text:prompt},{inline_data:{mime_type:img.mimeType,data:img.base64}}]}],
-        generationConfig:{temperature:0.1,responseMimeType:"application/json"}
-      })
-    });
+    const res=await gemFetch(key,model,{contents:[{parts:[{text:prompt},{inline_data:{mime_type:img.mimeType,data:img.base64}}]}],generationConfig:{responseMimeType:"application/json"}},ctrl.signal);
     if(!res.ok){
       const errTxt=await res.text().catch(()=>"");
       throw new Error(`HTTP_${res.status}:${errTxt.slice(0,120)}`);
     }
     const data=await res.json();
-    const text=data?.candidates?.[0]?.content?.parts?.[0]?.text||"";
+    const text=gemText(data);
     const parsed=parseGeminiNutrition(text);
     return{...parsed,thumb:img.dataUrl};
   }catch(e){

@@ -107,7 +107,12 @@ const GUIDE_ICONS={
 };
 
 // Single-source bilingual guide (EN + Egyptian AR)
+// RULE for any person or AI editing this app: read AI_INSTRUCTIONS.md and update this guide with every change.
+const GUIDE_VERSION="v37";
 const GUIDE_DATA=[
+  {id:"new",icon:"start",accent:"#65d49c",
+    en:{title:"What's new in v37",sub:"Latest update",steps:["🍲 Add food → Dishes now asks which restaurant, then shows its menu with calories.","🗓 Menus are searched again after 3 days; the fetch date is shown. Tap ↻ to refresh now.","📷 Photo scan and menus use the current Gemini 3 models.","✅ After updating, open Gemini settings and tap Check & Save."],badges:["Dishes","Gemini 3"]},
+    ar:{title:"الجديد في v37",sub:"آخر تحديث",steps:["🍲 إضافة أكل ← أكلات جاهزة: بيسألك من أنهي مطعم وبعدين يعرض المنيو بالسعرات.","🗓 المنيو بيتبحث عنه من جديد بعد 3 أيام وتاريخه ظاهر. دوس ↻ للتحديث فورًا.","📷 تصوير الأكل والمنيو شغالين بموديلات Gemini 3 الحالية.","✅ بعد التحديث افتح إعدادات Gemini ودوس فحص وحفظ."],badges:["المطاعم","Gemini 3"]}},
   {
     id:"start",icon:"start",accent:"#d9a941",
     en:{
@@ -372,7 +377,7 @@ function renderGuideHtml(){
     .hg-titles p{margin:2px 0 0;font-size:12.5px;color:#b8ad94}
     .hg-steps{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
     .hg-steps li{display:flex;align-items:flex-start;gap:10px;font-size:14px;color:#ece2cc}
-    .hg-num{flex:0 0 23px;width:23px;height:23px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;color:#0b0c0e;margin-top:2px}
+    .hg-num{flex:0 0 23px;width:23px;height:23px;border-radius:7px;display:grid;place-items:center;font-size:12px;font-weight:800;color:#0b0c0e;margin-top:2px}
     .hg-list{margin:6px 0 0;padding-${isAr?"right":"left"}:18px;display:grid;gap:6px;font-size:14px;color:#ece2cc}
     .hg-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-top:12px;padding:10px 14px;border-radius:12px;text-decoration:none;font-size:13.5px;font-weight:700;color:#0b0c0e;background:var(--ac)}
     .hg-note{margin-top:10px;padding:11px 12px;border-radius:12px;font-size:13px;color:#f3e7cb;background:color-mix(in srgb,var(--ac) 10%,transparent);border-${isAr?"right":"left"}:3px solid var(--ac)}
@@ -387,7 +392,7 @@ function renderGuideHtml(){
   <div class="hg-wrap" dir="${dir}">
     <div class="hg-top">
       <button type="button" class="hg-close" id="helpClose">${t("→ رجوع","← Back")}</button>
-      <span class="hg-ver">Black Stone Fuel · ${typeof APP_VERSION!=="undefined"?APP_VERSION:"v36"}</span>
+      <span class="hg-ver">Black Stone Fuel · ${typeof APP_VERSION!=="undefined"?APP_VERSION:"v37"}</span>
     </div>
     <div class="hg-hero">
       <h2>${t("دليل استخدام التطبيق","How to Use Black Stone Fuel")}</h2>

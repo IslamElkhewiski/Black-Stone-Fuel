@@ -2,6 +2,13 @@
 
 English / Arabic calorie tracker PWA — **default English (`LTR`)** with instant Arabic (`RTL`) toggle, zero backend, and **all personal data stored locally on your device**.
 
+## Rule for AI assistants / قاعدة لأي موديل
+Read `AI_INSTRUCTIONS.md` before editing.
+
+## What's New in v37
+- Gemini models updated to `gemini-3.8-flash` / `gemini-3.5-flash-lite` with automatic fallback on 404.
+- Dishes opens the restaurant menu explorer; menus expire after 3 days.
+
 ## What's New in v36
 - **Version:** `v36` (`bsfuel-v36`), built `2026-12-31 08:15 UTC`.
 - **Direct API Key Links in Settings:** Added prominent direct links to Google AI Studio (`https://aistudio.google.com/apikey`) with 4-step EN/AR setup instructions and USDA signup (`https://fdc.nal.usda.gov/api-key-signup`) with `DEMO_KEY` fallback noted.

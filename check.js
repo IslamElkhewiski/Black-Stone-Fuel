@@ -121,14 +121,14 @@ eval(code + `
 
   // 10. v14 contract checks (sw.js, version badge, default en/ltr, no nagging Cloud AI prompt)
   const swTxt = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-  assert(swTxt.includes("bsfuel-v36"), "sw.js missing bsfuel-v36");
+  assert(swTxt.includes("bsfuel-v37"), "sw.js missing bsfuel-v37");
   assert(swTxt.includes("SKIP_WAITING"), "sw.js missing SKIP_WAITING message handler");
   assert(swTxt.includes("privacy.html"), "sw.js missing privacy.html precache");
   assert(swTxt.includes("openfoodfacts.org"), "sw.js missing openfoodfacts.org bypass");
   assert(swTxt.includes("generativelanguage.googleapis.com"), "sw.js must exclude Gemini API from cache");
-  assert(APP_VERSION === "v36", "APP_VERSION must be v34");
+  assert(APP_VERSION === "v37", "APP_VERSION must be v34");
   assert(/\\d{4}-\\d{2}-\\d{2}\\s+\\d{2}:\\d{2}/.test(APP_BUILD), "APP_BUILD must include date and time");
-  assert(SW_CACHE === "bsfuel-v36", "SW_CACHE must match bsfuel-v36");
+  assert(SW_CACHE === "bsfuel-v37", "SW_CACHE must match bsfuel-v37");
 
   const idxTxt = fs.readFileSync(path.join(root, "index.html"), "utf8");
   assert(idxTxt.includes('<html lang="en" dir="ltr">'), "index.html must default to en/ltr");
@@ -205,11 +205,12 @@ if (fail.length) {
   for (const m of fail) console.error(" - " + m);
   process.exit(1);
 }
-console.log("All checks passed (integrity, US catalog, Atwater, units, fry oil, migration, heal, backup security, SW v36 + Photo Search Fix + Open Food Facts Parser)");
+console.log("All checks passed (integrity, US catalog, Atwater, units, fry oil, migration, heal, backup security, SW v37 + Photo Search Fix + Open Food Facts Parser)");
 
 // How-to-use guide must match the buttons in the code
 {const rd=f=>fs.readFileSync(path.join(root,f),"utf8");
 const used=new Set([...["app.js","photo.js","usda.js"].map(rd).join("\n").matchAll(/(?:btn\("|data-a="|tile\(")([A-Za-z0-9]+)"/g)].map(m=>m[1]));
+if(!rd("help.js").includes(`GUIDE_VERSION="${rd("app.js").match(/APP_VERSION="(v\d+)"/)[1]}"`))throw new Error("Update How to use (help.js): GUIDE_VERSION must equal APP_VERSION");
 const help=new Set([...rd("help.js").matchAll(/^(?:const HELP=)?\[*\["([^"]+)"/gm)].map(m=>m[1]).filter(k=>k[0]!=="#"));
 const miss=[...used].filter(k=>!help.has(k)),stale=[...help].filter(k=>!used.has(k));
 if(miss.length||stale.length){console.error("How to use is out of date. Missing:",miss,"Remove:",stale);process.exitCode=1}
