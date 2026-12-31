@@ -43,20 +43,12 @@ const HELP=[["#navBack","↩️","رجوع خطوة للشاشة اللي قبل
 ["gemClear","🧹","مسح مفتاح Gemini","Clear Gemini key"],
 ["gemScan","✨","تحليل الصورة بـ Gemini","Analyze photo with Gemini"],
 ["gemAccept","✅","اعتماد وإضافة نتيجة Gemini","Save and add Gemini result"],
-["restaurants","🍔","أكل خارجي — منيو المطاعم الأمريكية الحي","Eating out — live US restaurant menus"],
-["drinks","☕","شرب وكافيهات ومخابز — منيو حي لستاربكس، 85°C، 7 Leaves وغيرها (مشروبات وكيك ومخبوزات)","Drinks, cafes & bakeries — live brand menus (Starbucks, 85°C, 7 Leaves & more, drinks + cakes/pastries)"],
-["dbrand","🏪","اختار براند كافيه أو مخبز عشان يجيب المنيو الحي بتاعه","Pick a cafe or bakery brand to load its live menu"],
-["drinkCustomGo","🔎","ابحث عن أي كافيه أو محل عصاير أو مخبز تاني بالاسم","Search any custom cafe, juice bar, or bakery by name"],
-["dbrandRefresh","↻","تحديث منيو الكافيه أو المخبز من الويب لايف","Refresh this cafe or bakery menu from the live web"],
-["dmcat","🗂️","فلترة منيو الكافيه حسب القسم (قهوة، بارد، كيك، مخبوزات)","Filter cafe menu by category (coffee, iced, cakes, bakery)"],
-["pickLiveDrink","➕","اختار أي مشروب أو كيكة لمراجعة الكمية والحجم وتسجيلها","Pick a drink or cake item to review size/amount and log it"],
+["restaurants","🍔","أكل خارجي — المطعم والمنتج","Eating out — restaurant and item"],
+["drinks","☕","شرب من البيت أو من كافيه","Drinks at home or from a cafe"],
 ["rrKind","🔄","بدّل نوع التسجيل بين مشروب أو أكل/كيك قبل الحفظ","Toggle logging as Drink vs Food / Cake before saving"],
-["quickGo","⚡","هات سعرات منتج باسم المطعم واسم المنتج","Get calories by restaurant and item name"],
-["rbrand","🏷️","اختيار مطعم أمريكي لتحميل المنيو الحي","Tap a US restaurant to load its live menu"],
-["restCustomGo","🔎","البحث عن أي مطعم أمريكي غير موجود بالقائمة","Search any custom US restaurant live menu"],
-["rbrandRefresh","↻","إعادة تحميل منيو المطعم من الويب","Refresh restaurant live menu"],
-["rmcat","🗂️","تصفية أصناف المنيو حسب القسم","Filter menu items by category"],
-["pickLiveItem","🍽️","اختيار وجبة من المنيو ومراجعتها","Pick a live menu item to review"],
+["place","🏷️","اختيار المطعم أو الكافيه من القايمة","Pick a restaurant or cafe from the list"],
+["quickPick","✅","اختيار المنتج أو الكومبو الصح","Choose the matching item or combo"],
+["quickGo","⚡","دوّر على المنتج جوه المكان اللي اخترته","Find the item at the chosen place"],
 ["grPort","📦","اختيار حجم الكمية (عبوة/كيس/حصة/قطعة/oz/g)","Pick photo portion (pkg/bag/serving/piece/oz/g)"],
 ["rrRange","↕️","اختيار الحد الأدنى أو المتوسط أو الأعلى للسعرات","Choose Low, Mid, or High calorie estimate"],
 ["rrLog","✅","إضافة وجبة المطعم ليومك","Log restaurant meal to today"],
@@ -109,20 +101,10 @@ const GUIDE_ICONS={
 
 // Single-source bilingual guide (EN + Egyptian AR)
 // RULE for any person or AI editing this app: read AI_INSTRUCTIONS.md and update this guide with every change.
-const GUIDE_VERSION="v40";
+const GUIDE_VERSION="v42";
 const GUIDE_DATA=[
-  {id:"new40",icon:"start",accent:"#65d49c",
-    en:{title:"New in v40: Quick add",sub:"Latest update",steps:["🍔 Open Eating out (or Add food → Dishes).","✍️ Type the restaurant and the item, then tap Get calories.","📷 Or take a photo of the item or its name.","✅ Pick the right match, check size and calories, then add it to your day."],badges:["Quick add"]},
-    ar:{title:"الجديد في v40: إضافة سريعة",sub:"آخر تحديث",steps:["🍔 افتح أكل خارجي (أو إضافة أكل ← أكلات جاهزة).","✍️ اكتب اسم المطعم واسم المنتج ودوس هات السعرات.","📷 أو صوّر المنتج أو اسمه.","✅ اختار الصح، راجع الحجم والسعرات، وضيفه ليومك."],badges:["إضافة سريعة"]}},
-  {id:"fix39",icon:"start",accent:"#65d49c",
-    en:{title:"Fixed in v39",sub:"Latest update",steps:["⚡ Restaurant menus use a faster model and a shorter list (20–24 items).","⏳ Loading can take up to 2 minutes. If web search fails, you get a labeled AI estimate."],badges:["Menus"]},
-    ar:{title:"تصليح v39",sub:"آخر تحديث",steps:["⚡ منيو المطاعم بقى بموديل أسرع وقايمة أقصر (20–24 صنف).","⏳ التحميل ممكن ياخد لحد دقيقتين. ولو بحث الويب فشل هيظهر تقدير مكتوب عليه إنه تقدير."],badges:["المنيو"]}},
-  {id:"fix38",icon:"start",accent:"#65d49c",
-    en:{title:"Fixed in v38",sub:"Latest update",steps:["☕ The Drinks & Cafes button on the home screen opens again."],badges:["Drinks"]},
-    ar:{title:"تصليح v38",sub:"آخر تحديث",steps:["☕ زرار شرب وكافيهات في الرئيسية رجع يفتح."],badges:["المشروبات"]}},
-  {id:"new",icon:"start",accent:"#65d49c",
-    en:{title:"What's new in v37",sub:"Latest update",steps:["🍲 Add food → Dishes now asks which restaurant, then shows its menu with calories.","🗓 Menus are searched again after 3 days; the fetch date is shown. Tap ↻ to refresh now.","📷 Photo scan and menus use the current Gemini 3 models.","✅ After updating, open Gemini settings and tap Check & Save."],badges:["Dishes","Gemini 3"]},
-    ar:{title:"الجديد في v37",sub:"آخر تحديث",steps:["🍲 إضافة أكل ← أكلات جاهزة: بيسألك من أنهي مطعم وبعدين يعرض المنيو بالسعرات.","🗓 المنيو بيتبحث عنه من جديد بعد 3 أيام وتاريخه ظاهر. دوس ↻ للتحديث فورًا.","📷 تصوير الأكل والمنيو شغالين بموديلات Gemini 3 الحالية.","✅ بعد التحديث افتح إعدادات Gemini ودوس فحص وحفظ."],badges:["المطاعم","Gemini 3"]}},
+  {"id": "new42", "icon": "start", "accent": "#65d49c", "en": {"title": "What's new in v42", "sub": "Latest update", "steps": ["🖼️ Fixed the corrupted header WebP logo so it loads crisply everywhere.", "🧹 Synced README, build timestamp, and cleaned leftover internal Egyptian food tokens.", "🛡️ Verified all 79 buttons, API key backup exclusion, and graceful Free-Tier estimate fallback."], "badges": ["v42", "Logo Fix"]}, "ar": {"title": "الجديد في v42", "sub": "آخر تحديث", "steps": ["🖼️ تم إصلاح اللوجو الأساسي في الهيدر ليعمل بوضوح كامل في كل المتصفحات.", "🧹 تم توحيد رقم الإصدار وتاريخ البناء في README والصفحة الرئيسية وإزالة أي بقايا داخلية.", "🛡️ تم التحقق من جميع الـ 79 زرًا وحماية مفاتيح API من النسخ الاحتياطي."], "badges": ["v42", "إصلاح اللوجو"]}},
+  {"id": "new41", "icon": "start", "accent": "#65d49c", "en": {"title": "What's new in v41", "sub": "Latest update", "steps": ["🍔 Full restaurant menus are gone: pick or type a place, type the item, tap Find item.", "🍟 Sizes and combo options appear to choose from.", "📷 You can take or upload a photo of the item.", "🏠 Home drinks are back: coffee, milk, sugar, chocolate, juice and extras, by spoon or gram."], "badges": ["Fast add", "Home drinks"]}, "ar": {"title": "الجديد في v41", "sub": "آخر تحديث", "steps": ["🍔 اتشالت منيوهات المطاعم الكاملة: اختار المكان أو اكتبه، اكتب المنتج، ودوس هات المنتج.", "🍟 الأحجام واختيارات الكومبو بتظهر تختار منها.", "📷 تقدر تصوّر المنتج أو ترفع صورته.", "🏠 مشروبات البيت رجعت: قهوة ولبن وسكر وشوكولاتة وعصاير وإضافات، بالمعلقة أو الجرام."], "badges": ["إضافة سريعة", "مشروبات البيت"]}},
   {
     id:"start",icon:"start",accent:"#d9a941",
     en:{
@@ -196,56 +178,8 @@ const GUIDE_DATA=[
       badges:["لكل 100 جم / 1 جم","لكل 100 mL / 1 mL","شغال بـ DEMO_KEY"]
     }
   },
-  {
-    id:"restaurants",icon:"food",accent:"#f0a44b",
-    en:{
-      title:"Eating out — US Restaurant Chains",
-      sub:"Full categorized live menus, saved on your phone",
-      bullets:[
-        "Tap any major US chain (McDonald's, Taco Bell, Chipotle, Chick-fil-A, In-N-Out, Dave's Hot Chicken, Jack in the Box, KFC & more).",
-        "Gemini pulls a full categorized menu (Burgers/Entrees, Chicken, Sides, Breakfast, Salads, Desserts, Sauces).",
-        "Not listed? Type any restaurant name in the custom search box to fetch it live.",
-        "Every menu you load is cached on your device so it opens instantly next time — tap Refresh full menu anytime."
-      ],
-      badges:["Full Categories","On-Device Cache","Saved Combos"]
-    },
-    ar:{
-      title:"أكل خارجي — مطاعم أمريكا",
-      sub:"منيو كامل متقسم ومحفوظ على جهازك",
-      bullets:[
-        "اضغط على أي براند مشهور (ماكدونالدز، تاكو بيل، تشيبوتلي، تشيك-فيل-إيه، إن-آند-أوت، ديفز هوت تشيكن وغيرها).",
-        "التطبيق بيجيب منيو كامل متقسم (برجر/وجبات، فراخ، جانبيات، فطار، سلطات، حلويات، صوصات).",
-        "لو المطعم مش موجود، اكتب اسمه في البحث الحر وهيجيب المنيو بتاعه لايف.",
-        "أي منيو بتحمله بيتحفظ على جهازك ويفتح فورًا المرة الجاية — وتقدر تضغط تحديث المنيو الكامل في أي وقت."
-      ],
-      badges:["أقسام كاملة","محفوظ على جهازك","كومبو سريع"]
-    }
-  },
-  {
-    id:"drinks",icon:"drink",accent:"#c59bff",
-    en:{
-      title:"Drinks & Cafes (incl. Cakes & Bakeries)",
-      sub:"Coffee, cold brew, tea, boba, smoothies & pastries",
-      bullets:[
-        "Browse major chains like Starbucks, 85°C Bakery Cafe, 7 Leaves Cafe, Dunkin', Dutch Bros, Panera Bread, and Krispy Kreme.",
-        "Full menus include drinks AND bakery/cake items with sizes (Tall / Grande / Venti, iced/hot, slice/piece).",
-        "Use the Drink vs Food / Cake toggle before logging so pastries count as food and coffees count as drinks.",
-        "Custom search works for any local cafe, juice bar, or bakery — all menus cache locally with a Refresh button."
-      ],
-      badges:["Drinks + Cakes","Size Picks","Drink/Food Toggle"]
-    },
-    ar:{
-      title:"شرب وكافيهات (ومخابز وكيك)",
-      sub:"قهوة، بارد، شاي، بوبا، سموزي وحلويات",
-      bullets:[
-        "تصفّح براندات مشهورة زي Starbucks، 85°C Bakery Cafe، 7 Leaves Cafe، Dunkin'، Dutch Bros، Panera Bread وKrispy Kreme.",
-        "المنيو بيجيب المشروبات وكمان الكيك والمخبوزات بالأحجام (Tall / Grande / Venti، سخن/بارد، شريحة/قطعة).",
-        "استخدم زر التبديل بين مشروب أو أكل/كيك قبل الحفظ عشان الكيك يتحسب أكل والمشروب يتحسب شرب.",
-        "تقدر تبحث عن أي كافيه أو محل عصاير تاني — وكل المنيوهات بتتحفظ على جهازك مع زر تحديث."
-      ],
-      badges:["مشروبات + كيك","اختيار الحجم","تبديل شرب/أكل"]
-    }
-  },
+  {"id": "restaurants", "icon": "food", "accent": "#f0a44b", "en": {"title": "Eating out", "sub": "Place + item, no full menus", "steps": ["1️⃣ Pick a restaurant or type its name.", "2️⃣ Type the item, or add a photo.", "3️⃣ Choose the right size or combo.", "✅ Check calories and add it to your day."], "badges": ["Combos", "Photo"]}, "ar": {"title": "أكل خارجي", "sub": "المكان + المنتج من غير منيو كامل", "steps": ["1️⃣ اختار المطعم أو اكتب اسمه.", "2️⃣ اكتب المنتج أو صوّره.", "3️⃣ اختار الحجم أو الكومبو الصح.", "✅ راجع السعرات وضيفه ليومك."], "badges": ["كومبو", "صورة"]}},
+  {"id": "drinks", "icon": "drink", "accent": "#c59bff", "en": {"title": "Drinks & Cafes", "sub": "At home or from a cafe", "steps": ["🏠 Home drinks: pick the type, then spoon, half spoon, grams or ml.", "☕ Cafe: pick or type it, type the drink or add a photo, choose the match.", "✅ Choose drink or food/cake before saving."], "badges": ["Home", "Cafe"]}, "ar": {"title": "شرب وكافيهات", "sub": "من البيت أو من كافيه", "steps": ["🏠 مشروبات البيت: اختار النوع وبعدين معلقة أو نص معلقة أو جرام أو مل.", "☕ كافيه: اختاره أو اكتبه، اكتب المشروب أو صوّره، واختار الصح.", "✅ حدد مشروب ولا أكل/كيك قبل الحفظ."], "badges": ["البيت", "كافيه"]}},
   {
     id:"scan",icon:"scan",accent:"#5ec8f2",
     en:{
@@ -280,7 +214,7 @@ const GUIDE_DATA=[
         "Tap Get Gemini API key ↗ below to jump straight to Google AI Studio.",
         "Sign in with Google and click Create API key.",
         "Copy the key and paste it into Settings → Gemini AI Key.",
-        "Tap Check & Save — live menus and AI photo scan turn on immediately!"
+        "Tap Check & Save — item search and AI photo scan turn on immediately!"
       ],
       link:{url:"https://aistudio.google.com/apikey",ar:"احصل على مفتاح Gemini ↗",en:"Get Gemini API key ↗"},
       note:"Privacy: bsfuel_gemini_key and bsfuel_usda_key stay strictly in your device's localStorage. They are NEVER sent to GitHub and NEVER included in JSON backups.",
@@ -293,7 +227,7 @@ const GUIDE_DATA=[
         "اضغط احصل على مفتاح Gemini ↗ تحت عشان تفتح صفحة Google AI Studio مباشرة.",
         "سجّل دخولك بحساب جوجل واضغط Create API key.",
         "انسخ المفتاح والصقه داخل الإعدادات ← مفتاح Gemini.",
-        "اضغط فحص وحفظ — وكده المنيو الحي وتصوير الأكل بالـ AI يشتغلوا فورًا!"
+        "اضغط فحص وحفظ — وكده البحث عن المنتجات وتصوير الأكل بالـ AI يشتغلوا فورًا!"
       ],
       link:{url:"https://aistudio.google.com/apikey",ar:"احصل على مفتاح Gemini ↗",en:"Get Gemini API key ↗"},
       note:"الخصوصية: مفاتيح bsfuel_gemini_key وbsfuel_usda_key بتتحفظ محليًا فقط على جهازك. مش بتترفع على GitHub ومش بتدخل أبدًا في ملفات النسخة الاحتياطية.",
@@ -402,7 +336,7 @@ function renderGuideHtml(){
   <div class="hg-wrap" dir="${dir}">
     <div class="hg-top">
       <button type="button" class="hg-close" id="helpClose">${t("→ رجوع","← Back")}</button>
-      <span class="hg-ver">Black Stone Fuel · ${typeof APP_VERSION!=="undefined"?APP_VERSION:"v40"}</span>
+      <span class="hg-ver">Black Stone Fuel · ${typeof APP_VERSION!=="undefined"?APP_VERSION:"v42"}</span>
     </div>
     <div class="hg-hero">
       <h2>${t("دليل استخدام التطبيق","How to Use Black Stone Fuel")}</h2>

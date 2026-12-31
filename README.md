@@ -1,9 +1,19 @@
-# Black Stone Fuel (v36 — Nationwide US Edition)
+# Black Stone Fuel (v42 — Nationwide US Edition)
 
 English / Arabic calorie tracker PWA — **default English (`LTR`)** with instant Arabic (`RTL`) toggle, zero backend, and **all personal data stored locally on your device**.
 
 ## Rule for AI assistants / قاعدة لأي موديل
 Read `AI_INSTRUCTIONS.md` before editing.
+
+## What's New in v42
+- **Version:** `v42` (`bsfuel-v42`), built `2026-12-31 13:30 UTC`.
+- Restored the corrupted header WebP logo (`img[0]`, sha256 `16ffb0d674318879`) from `v36` after an accidental `v41` string injection inside base64.
+- Synced `README.md`, `index.html` static `upBuild` timestamp, `GUIDE_VERSION`, `sw.js`, `check.js`, and `privacy.html` to `v42`.
+- Removed leftover internal `koshari` / `molokhia` tokens from `app.js`.
+
+## What's New in v41
+- Full menus removed: place + item (or photo) with size and combo choices.
+- Home drinks added back.
 
 ## What's New in v40
 - Quick add: restaurant + item name or photo, with up to 3 matches.
