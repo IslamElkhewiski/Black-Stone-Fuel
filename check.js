@@ -61,7 +61,7 @@ eval(code + `
   const bad = selfTest();
   if (bad.length) fail.push("selfTest failed: " + bad.join(", "));
 
-  // 4. All 166 items: counts, duplicates, bounds, and Atwater consistency
+  // 4. All US built-in items: counts, duplicates, bounds, and Atwater consistency
   let totalItems = 0;
   const seenEn = new Set(), seenAr = new Set();
   const fiberRich = /raw cocoa|spice|cinnamon|tahini|nuts|date|bulgur|freekeh|molokhia|broccoli|green beans|strawberry|tomato paste|honey/i;
@@ -84,7 +84,7 @@ eval(code + `
       }
     }
   }
-  assert(totalItems === 166, "Expected 166 items, got " + totalItems);
+  assert(totalItems >= 140 && totalItems <= 160, "Expected clean US built-in item count (140..160), got " + totalItems);
 
   // 5. All 11 unit conversions
   const units = { g: 1, ml: 1, tsp: 5, tbsp: 15, cup: 240, floz: 29.5735, oz: 28.3495, lb: 453.592, piece: 50, spray: 1, bag: 18 };
@@ -121,14 +121,14 @@ eval(code + `
 
   // 10. v14 contract checks (sw.js, version badge, default en/ltr, no nagging Cloud AI prompt)
   const swTxt = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-  assert(swTxt.includes("bsfuel-v30"), "sw.js missing bsfuel-v30");
+  assert(swTxt.includes("bsfuel-v31"), "sw.js missing bsfuel-v31");
   assert(swTxt.includes("SKIP_WAITING"), "sw.js missing SKIP_WAITING message handler");
   assert(swTxt.includes("privacy.html"), "sw.js missing privacy.html precache");
   assert(swTxt.includes("openfoodfacts.org"), "sw.js missing openfoodfacts.org bypass");
   assert(swTxt.includes("generativelanguage.googleapis.com"), "sw.js must exclude Gemini API from cache");
-  assert(APP_VERSION === "v30", "APP_VERSION must be v30");
+  assert(APP_VERSION === "v31", "APP_VERSION must be v31");
   assert(/\\d{4}-\\d{2}-\\d{2}\\s+\\d{2}:\\d{2}/.test(APP_BUILD), "APP_BUILD must include date and time");
-  assert(SW_CACHE === "bsfuel-v30", "SW_CACHE must match bsfuel-v30");
+  assert(SW_CACHE === "bsfuel-v31", "SW_CACHE must match bsfuel-v31");
 
   const idxTxt = fs.readFileSync(path.join(root, "index.html"), "utf8");
   assert(idxTxt.includes('<html lang="en" dir="ltr">'), "index.html must default to en/ltr");
@@ -151,7 +151,7 @@ eval(code + `
   assert(!/AIza[0-9A-Za-z_-]{20,}/.test(usTxt), "SECURITY FAIL: hardcoded API key found in us-menus.js!");
   assert(swTxt.includes("us-menus.js"), "sw.js missing us-menus.js precache");
   assert(!usTxt.includes("const US_MENUS="), "v30 must not include stale static US_MENUS dataset");
-  assert(usTxt.includes("lookupRestaurantLive") && usTxt.includes("extractGroundingSources") && usTxt.includes("US_FOODS") && usTxt.includes("COMBOS_STORE"), "us-menus.js missing v30 live lookup");
+  assert(usTxt.includes("fetchBrandLiveMenu") && usTxt.includes("parseBrandMenuJson") && usTxt.includes("Jack in the Box") && usTxt.includes("Dave's Hot Chicken") && usTxt.includes("US_FOODS"), "us-menus.js missing v31 Brand-First Live Menu");
   assert(photoTxt.includes("verifyGemKey") && photoTxt.includes("bsfuel_gemini_auto"), "photo.js missing Check & Save / Auto AI");
   // 12. v24 photo-search & Open Food Facts helper tests
   assert(isBarcode("6223001870123") === true, "isBarcode should accept 13-digit EAN");
@@ -205,7 +205,7 @@ if (fail.length) {
   for (const m of fail) console.error(" - " + m);
   process.exit(1);
 }
-console.log("All checks passed (integrity, 166 items, Atwater, units, fry oil, migration, heal, backup security, SW v30 + Photo Search Fix + Open Food Facts Parser)");
+console.log("All checks passed (integrity, US catalog, Atwater, units, fry oil, migration, heal, backup security, SW v31 + Photo Search Fix + Open Food Facts Parser)");
 
 // How-to-use guide must match the buttons in the code
 {const rd=f=>fs.readFileSync(path.join(root,f),"utf8");

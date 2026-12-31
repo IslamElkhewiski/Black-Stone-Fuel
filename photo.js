@@ -66,10 +66,8 @@ async function compressForGemini(file,maxDim=1024,quality=0.75){
 function parseGeminiNutrition(raw){
   if(typeof raw!=="string"||!raw.trim())throw new Error("EMPTY_JSON");
   let txt=raw.trim();
-  // Strip optional markdown code fences
   const fence=txt.match(/```(?:json)?\s*([\s\S]*?)```/i);
   if(fence)txt=fence[1].trim();
-  // Extract first JSON object if surrounded by extra prose
   const first=txt.indexOf("{"),last=txt.lastIndexOf("}");
   if(first>=0&&last>first)txt=txt.slice(first,last+1);
   const obj=JSON.parse(txt);
@@ -77,15 +75,35 @@ function parseGeminiNutrition(raw){
   const clampNum=(v,max)=>{const x=Number(v);if(!Number.isFinite(x)||x<0)return 0;return Math.round(Math.min(x,max)*10)/10};
   const name_en=String(obj.name_en||obj.name||obj.name_ar||"Scanned food").trim().slice(0,120);
   const name_ar=String(obj.name_ar||obj.name||name_en).trim().slice(0,120);
+  const unitRaw=String(obj.unit_type||"serving").toLowerCase();
+  const unit_type=["package","bag","serving","piece","bottle","meal"].includes(unitRaw)?unitRaw:"serving";
   const serving_g=clampNum(obj.serving_g||obj.servingGrams||100,5000)||100;
-  const kcal_100g=clampNum(obj.kcal_100g??obj.calories_100g??obj.kcal,902);
+  const servings_per_package=Math.max(0.5,clampNum(obj.servings_per_package||1,100)||1);
+  const package_g=clampNum(obj.package_g||(serving_g*servings_per_package),10000)||serving_g;
+  let kcal_100g=clampNum(obj.kcal_100g??obj.calories_100g??obj.kcal,902);
   const p_100g=clampNum(obj.p_100g??obj.protein_100g??obj.protein,100);
   const c_100g=clampNum(obj.c_100g??obj.carbs_100g??obj.carbs,100);
   const f_100g=clampNum(obj.f_100g??obj.fat_100g??obj.fat,100);
+  const kcal_per_serving=clampNum(obj.kcal_per_serving??Math.round(kcal_100g*serving_g/100),5000);
+  const kcal_per_package=clampNum(obj.kcal_per_package??Math.round(kcal_100g*package_g/100),10000);
+  if(!kcal_100g&&kcal_per_serving&&serving_g>0)kcal_100g=clampNum(kcal_per_serving*100/serving_g,902);
+  const note=String(obj.note||"").trim().slice(0,180);
   const confRaw=String(obj.confidence||"medium").toLowerCase();
   const confidence=["high","medium","low"].includes(confRaw)?confRaw:"medium";
-  if(!kcal_100g&&!p_100g&&!c_100g&&!f_100g)throw new Error("EMPTY_NUTRITION");
-  return{name_ar,name_en,serving_g,kcal_100g,p_100g,c_100g,f_100g,confidence};
+  if(!kcal_100g&&!p_100g&&!c_100g&&!f_100g&&!kcal_per_serving&&!kcal_per_package)throw new Error("EMPTY_NUTRITION");
+  return{name_en,name_ar,unit_type,serving_g,servings_per_package,package_g,kcal_100g,p_100g,c_100g,f_100g,kcal_per_serving,kcal_per_package,confidence,note};
+}
+
+// Zero-drift portion weight calculation for photo review card
+function computePhotoPortionGrams(gr,choice,mult=1){
+  const m=Math.max(0.1,Number(mult)||1);
+  const srv=Math.max(1,Number(gr?.serving_g)||100);
+  const pkg=Math.max(srv,Number(gr?.package_g)||srv);
+  if(choice==="package")return Math.round(pkg*m*10)/10;
+  if(choice==="half_bag")return Math.round((pkg/2)*m*10)/10;
+  if(choice==="oz")return Math.round(28.3495*m*10)/10;
+  if(choice==="g")return Math.round(1*m*10)/10;
+  return Math.round(srv*m*10)/10; // serving or piece
 }
 
 function geminiErrorMsg(err){
@@ -104,9 +122,9 @@ async function analyzeWithGemini(file){
   if(!key)throw new Error("NO_KEY");
   const model=getGemModel();
   const img=await compressForGemini(file,1024,0.75);
-  const prompt=`Analyze this food, meal, or nutrition label photo. Return ONLY a single valid JSON object with these exact keys (numbers per 100g, serving_g as estimated visible serving weight in grams):
-{"name_ar":"Arabic name","name_en":"English name","serving_g":100,"kcal_100g":0,"p_100g":0,"c_100g":0,"f_100g":0,"confidence":"high|medium|low"}
-If a nutrition label is visible, read exact values per 100g (convert from per-serving if needed). If it is a cooked meal, estimate realistically per 100g. No markdown, no extra text.`;
+  const prompt=`Analyze this food, packaged product, bottle, or nutrition label photo. Return ONLY a single valid JSON object with these exact keys (include per-100g values AND container/serving details):
+{"name_en":"English name","name_ar":"Arabic name","unit_type":"package|bag|serving|piece|bottle|meal","serving_g":100,"servings_per_package":1,"package_g":100,"kcal_100g":0,"p_100g":0,"c_100g":0,"f_100g":0,"kcal_per_serving":0,"kcal_per_package":0,"confidence":"high|medium|low","note":"Short note about package size or label"}
+If a nutrition label is visible, read exact published values. No markdown fences, no extra prose.`;
   const ctrl=new AbortController();
   const timer=setTimeout(()=>ctrl.abort(),GEM_TIMEOUT_MS);
   try{

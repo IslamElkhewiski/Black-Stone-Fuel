@@ -1,9 +1,15 @@
-// US Edition (v30): curated US grocery staples, region filter, chain quick-fill names,
-// zero-drift unit conversions, saved combos CRUD, and Live Online Restaurant Lookup (Gemini + Google Search grounding).
-const US_CHAINS=["McDonald's","Taco Bell","KFC","Chick-fil-A","Chipotle","In-N-Out","Subway","Starbucks"];
+// US Edition (v31): nationwide US grocery staples, 18 popular US restaurant brands,
+// Brand-First Live Menu Explorer (Gemini + Google Search grounding), zero-drift units, and saved combos CRUD.
+const US_CHAINS=[
+  "McDonald's","Taco Bell","Jack in the Box","Dave's Hot Chicken","In-N-Out",
+  "Chick-fil-A","Chipotle","KFC","Panda Express","El Pollo Loco",
+  "Subway","Starbucks","Wendy's","Burger King","Popeyes",
+  "Raising Cane's","Wingstop","Panera Bread"
+];
 const COMBOS_STORE="bsfuel_combos";
+const brandMenuCache={};
 
-// Curated US grocery & everyday staples (appended cleanly to CAT without touching existing items)
+// Nationwide US grocery & everyday staples (appended cleanly to CAT without duplicates)
 const US_FOODS={
   food:{
     0:[
@@ -28,7 +34,7 @@ const US_FOODS={
     ],
     2:[
       "سبانخ بيبي (كيس)|Baby spinach|23|2.9|3.6|0.4|0.2|85|cup",
-      "بروكلي مجمد (تريدر جوز)|Frozen broccoli florets|34|2.8|6.6|0.4|0.4|150|cup",
+      "بروكلي مجمد|Frozen broccoli florets|34|2.8|6.6|0.4|0.4|150|cup",
       "نيوكي قرنبيط|Cauliflower gnocchi|100|1.4|16|2.1|0.6|140|serving",
       "ميكس خضار مشوي|Roasted veggie medley|65|2.5|11|1.5|0.5|140|cup",
       "أفوكادو|Avocado|160|2|8.5|14.7|0.8|100|piece"
@@ -81,25 +87,11 @@ if(typeof CAT!=="undefined"&&typeof US_FOODS!=="undefined"){
       for(const row of US_FOODS[kind][ci]){
         const [ar,en,K,p,c,f,d,pc,u]=row.split("|");
         if(existing.has(en.toLowerCase()))continue;
-        cat.items.push({ar,en,k:+K,p:+p,c:+c,f:+f,d:+d,pc:+pc,u:u==="serving"?"piece":u,region:"us",serving_g:+pc});
+        cat.items.push({ar,en,k:+K,p:+p,c:+c,f:+f,d:+d,pc:+pc,u:u==="serving"?"piece":u,serving_g:+pc});
         existing.add(en.toLowerCase());
       }
     }
   }
-}
-
-const EG_REGEX=/baladi|fino|koshari|stuffed veg|molokhia|fava|falafel|tahini|mullet|bechamel|turkish coffee|hibiscus|sugarcane|aged cheese|cottage cheese|ok(r|a)|liver|sausage|freekeh/i;
-function itemRegion(x){
-  if(x&&x.region)return x.region;
-  if(x&&EG_REGEX.test(x.en||""))return"eg";
-  return"both";
-}
-function matchRegion(x,filter){
-  if(!filter||filter==="all")return true;
-  const r=itemRegion(x);
-  if(filter==="us")return r==="us"||r==="both";
-  if(filter==="eg")return r==="eg"||r==="both";
-  return true;
 }
 
 // Zero-drift unit conversion helpers
@@ -162,13 +154,13 @@ function extractGroundingSources(apiResponse){
     if(!/^https?:\/\//i.test(uri)||seen.has(uri))continue;
     seen.add(uri);
     out.push({title:String(title).slice(0,90),url:uri});
-    if(out.length>=5)break;
+    if(out.length>=6)break;
   }
   return out;
 }
 
-// Parse Gemini live restaurant nutrition JSON
-function parseGeminiMealEstimate(raw){
+// Parse structured Brand-First live menu JSON list
+function parseBrandMenuJson(raw,fallbackChain="Restaurant"){
   if(typeof raw!=="string"||!raw.trim())throw new Error("EMPTY_JSON");
   let txt=raw.trim();
   const fence=txt.match(/```(?:json)?\s*([\s\S]*?)```/i);
@@ -177,39 +169,53 @@ function parseGeminiMealEstimate(raw){
   if(first>=0&&last>first)txt=txt.slice(first,last+1);
   const obj=JSON.parse(txt);
   if(!obj||typeof obj!=="object")throw new Error("INVALID_JSON");
+  const chain=String(obj.chain||fallbackChain).trim().slice(0,60)||fallbackChain;
+  const list=Array.isArray(obj.items)?obj.items:[];
   const num=(v,max)=>{const x=Number(v);if(!Number.isFinite(x)||x<0)return 0;return Math.round(Math.min(x,max)*10)/10};
-  const name_en=String(obj.name_en||obj.name||obj.name_ar||"Restaurant meal").trim().slice(0,120);
-  const name_ar=String(obj.name_ar||obj.name||name_en).trim().slice(0,120);
-  let kcal_min=Math.round(num(obj.kcal_min??obj.calories_min??obj.kcal??obj.calories,5000));
-  let kcal_max=Math.round(num(obj.kcal_max??obj.calories_max??kcal_min,5000));
-  if(kcal_max<kcal_min){const t=kcal_min;kcal_min=kcal_max;kcal_max=t}
-  const p=num(obj.p??obj.protein,400);
-  const c=num(obj.c??obj.carbs,700);
-  const f=num(obj.f??obj.fat,400);
-  const serving_g=Math.max(1,Math.round(num(obj.serving_g||250,5000)||250));
-  const serving_note=String(obj.serving_note||obj.note||"").trim().slice(0,200);
-  const confRaw=String(obj.confidence||"medium").toLowerCase();
-  const confidence=["high","medium","low"].includes(confRaw)?confRaw:"medium";
-  if(!kcal_min&&!kcal_max&&!p&&!c&&!f)throw new Error("EMPTY_NUTRITION");
-  return{chain:String(obj.chain||"Restaurant").slice(0,50),name_en,name_ar,kcal_min,kcal_max,p,c,f,serving_g,serving_note,note:serving_note,confidence};
+  const items=[];
+  for(const it of list){
+    if(!it||typeof it!=="object")continue;
+    const name_en=String(it.name_en||it.name||it.name_ar||"").trim().slice(0,120);
+    if(!name_en)continue;
+    const name_ar=String(it.name_ar||name_en).trim().slice(0,120);
+    const category=String(it.category||"Menu").trim().slice(0,40)||"Menu";
+    const baseK=Math.round(num(it.kcal??it.calories??it.kcal_min,5000));
+    let kcal_min=Math.round(num(it.kcal_min??baseK,5000));
+    let kcal_max=Math.round(num(it.kcal_max??baseK,5000));
+    if(kcal_max<kcal_min){const t=kcal_min;kcal_min=kcal_max;kcal_max=t}
+    const kcal=baseK||Math.round((kcal_min+kcal_max)/2);
+    const p=num(it.p??it.protein,400);
+    const c=num(it.c??it.carbs,700);
+    const f=num(it.f??it.fat,400);
+    const serving_g=Math.max(1,Math.round(num(it.serving_g||220,5000)||220));
+    const serving_note=String(it.serving_note||it.note||"").trim().slice(0,160);
+    const confRaw=String(it.confidence||"medium").toLowerCase();
+    const confidence=["high","medium","low"].includes(confRaw)?confRaw:"medium";
+    if(!kcal&&!kcal_max&&!p&&!c&&!f)continue;
+    items.push({chain,name_en,name_ar,category,kcal,kcal_min,kcal_max,p,c,f,serving_g,serving_note,confidence});
+  }
+  if(!items.length)throw new Error("EMPTY_MENU");
+  return{chain,items:items.slice(0,25)};
 }
 
-// Live online restaurant lookup using Gemini + Google Search grounding (with graceful 1-time fallback retry)
-async function lookupRestaurantLive(chain,mealText){
+// Fetch live menu list for ANY US restaurant brand using Gemini + Google Search grounding
+async function fetchBrandLiveMenu(brandName,forceRefresh=false){
+  const chain=String(brandName||"").trim();
+  if(!chain)throw new Error("EMPTY_CHAIN");
+  const cacheKey=chain.toLowerCase();
+  if(!forceRefresh&&brandMenuCache[cacheKey])return brandMenuCache[cacheKey];
   if(!isOnline())throw new Error("OFFLINE");
   const key=typeof getGemKey==="function"?getGemKey():"";
   if(!key)throw new Error("NO_KEY");
   const model=typeof getGemModel==="function"?getGemModel():"gemini-2.5-flash";
-  const queryText=[chain&&chain!=="all"?chain:"",String(mealText||"").trim()].filter(Boolean).join(" — ").slice(0,400);
-  const prompt=`Find current official nutrition facts for this restaurant meal and customizations: "${queryText}".
-Use Google Search if available to check the official published menu nutrition.
-Return ONLY a single valid JSON object with exact keys (totals for the ordered meal, NOT per 100g):
-{"chain":"Restaurant name","name_en":"English meal name","name_ar":"Arabic meal name","kcal_min":0,"kcal_max":0,"p":0,"c":0,"f":0,"serving_g":300,"serving_note":"Note about serving/sauces/customizations","confidence":"high|medium|low"}
-No markdown fences, no extra prose.`;
+  const prompt=`Search for the current official US menu nutrition facts for "${chain}".
+Return ONLY a single valid JSON object listing 10 to 16 popular current menu items across categories (Burgers/Sandwiches/Entrees, Chicken/Bowls, Sides, Breakfast, Drinks) with exact keys:
+{"chain":"${chain}","items":[{"name_en":"Item name","name_ar":"Arabic name","category":"Entrees|Sides|Chicken|Bowls|Drinks|Breakfast","kcal":0,"kcal_min":0,"kcal_max":0,"p":0,"c":0,"f":0,"serving_g":220,"serving_note":"Short note on serving/sauces","confidence":"high|medium|low"}]}
+Use published official US calorie/macro values per single item/serving. No markdown fences, no extra prose.`;
 
   const callApi=async(withGrounding)=>{
     const ctrl=new AbortController();
-    const timer=setTimeout(()=>ctrl.abort(),25000);
+    const timer=setTimeout(()=>ctrl.abort(),28000);
     try{
       const body={
         contents:[{parts:[{text:prompt}]}],
@@ -240,7 +246,6 @@ No markdown fences, no extra prose.`;
     data=await callApi(true);
   }catch(e){
     const msg=String(e&&e.message||e||"");
-    // Retry once without google_search if the key/tier rejects grounding tools
     if(/HTTP_400|google_search|tool|not supported|unknown name/i.test(msg)){
       grounded=false;
       data=await callApi(false);
@@ -249,14 +254,17 @@ No markdown fences, no extra prose.`;
     }
   }
   const text=data?.candidates?.[0]?.content?.parts?.[0]?.text||"";
-  const parsed=parseGeminiMealEstimate(text);
+  const parsed=parseBrandMenuJson(text,chain);
   const sources=grounded?extractGroundingSources(data):[];
-  return{
+  const result={
     ...parsed,
     grounded,
     sources,
+    fetched_at:Date.now(),
     source_note:grounded
-      ?(sources.length?T("مصدر مباشر من بحث الويب","Grounded with live web search"):T("بحث ويب مباشر (بدون روابط مرفقة)","Live web search (no citations returned)"))
-      :T("تقدير ذكاء اصطناعي (بحث الويب غير متاح لهذا المفتاح)","AI estimate (live web search unavailable on this key)")
+      ?(sources.length?T("مصدر مباشر من بحث الويب","Live web search grounded"):T("بحث ويب مباشر (بدون روابط مرفقة)","Live web search (no citations returned)"))
+      :T("تقدير ذكاء اصطناعي — بحث الويب غير متاح لهذا المفتاح","AI estimate — live web search unavailable on this key")
   };
+  brandMenuCache[cacheKey]=result;
+  return result;
 }
