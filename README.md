@@ -5,6 +5,15 @@ English / Arabic calorie tracker PWA — **default English (`LTR`)** with instan
 ## Rule for AI assistants / قاعدة لأي موديل
 Read `AI_INSTRUCTIONS.md` before editing.
 
+## What's New in 0.101
+- New version numbering (0.101, 0.102, …).
+
+## What's New in v43
+- Editable summary, values after OK, weekly totals and history, cleaner PDF, medical note.
+
+## What's New in v42
+- Half / full teaspoon and tablespoon buttons with grams.
+
 ## What's New in v41
 - Full menus removed: place + item (or photo) with size and combo choices.
 - Home drinks added back.

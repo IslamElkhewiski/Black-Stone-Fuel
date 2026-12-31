@@ -48,6 +48,10 @@ const HELP=[["#navBack","↩️","رجوع خطوة للشاشة اللي قبل
 ["rrKind","🔄","بدّل نوع التسجيل بين مشروب أو أكل/كيك قبل الحفظ","Toggle logging as Drink vs Food / Cake before saving"],
 ["place","🏷️","اختيار المطعم أو الكافيه من القايمة","Pick a restaurant or cafe from the list"],
 ["quickPick","✅","اختيار المنتج أو الكومبو الصح","Choose the matching item or combo"],
+["spoon","🥄","اختيار نص أو معلقة صغيرة أو كبيرة","Pick half or one teaspoon or tablespoon"],
+["showFacts","✅","أكد الوزن وشوف القيم","Confirm the amount and show values"],
+["wkPrev","⬅️","عرض الأسبوع السابق","Show the previous week"],
+["wkNext","➡️","عرض الأسبوع التالي","Show the next week"],
 ["quickGo","⚡","دوّر على المنتج جوه المكان اللي اخترته","Find the item at the chosen place"],
 ["grPort","📦","اختيار حجم الكمية (عبوة/كيس/حصة/قطعة/oz/g)","Pick photo portion (pkg/bag/serving/piece/oz/g)"],
 ["rrRange","↕️","اختيار الحد الأدنى أو المتوسط أو الأعلى للسعرات","Choose Low, Mid, or High calorie estimate"],
@@ -101,8 +105,11 @@ const GUIDE_ICONS={
 
 // Single-source bilingual guide (EN + Egyptian AR)
 // RULE for any person or AI editing this app: read AI_INSTRUCTIONS.md and update this guide with every change.
-const GUIDE_VERSION="v41";
+const GUIDE_VERSION="0.101";
 const GUIDE_DATA=[
+  {"id": "new101", "icon": "start", "accent": "#65d49c", "en": {"title": "Version 0.101", "sub": "Latest update", "steps": ["🔢 Versions are now written as 0.101, then 0.102, and so on."], "badges": ["Version"]}, "ar": {"title": "إصدار 0.101", "sub": "آخر تحديث", "steps": ["🔢 رقم الإصدار بقى بالشكل 0.101 وبعده 0.102 وهكذا."], "badges": ["الإصدار"]}},
+  {"id": "new43", "icon": "start", "accent": "#65d49c", "en": {"title": "New in v43", "sub": "Latest update", "steps": ["✏️ On the summary, tap any item to edit it, × to remove, or add another.", "✅ Enter the amount, tap OK, then see calories, protein, carbs and fat.", "📅 Weekly report: totals, averages, advice, previous weeks and PDF.", "⚕️ The not-medical-advice note has its own color."], "badges": ["Edit", "Weekly"]}, "ar": {"title": "الجديد في v43", "sub": "آخر تحديث", "steps": ["✏️ في الملخص دوس على أي صنف تعدله، × تشيله، أو ضيف صنف.", "✅ اكتب الكمية ودوس أوكي، وبعدها تظهر السعرات والبروتين والكارب والدهون.", "📅 التقرير الأسبوعي: إجمالي ومتوسط ونصايح وأسابيع سابقة و PDF.", "⚕️ ملاحظة «مش استشارة طبية» بلون مختلف."], "badges": ["تعديل", "أسبوعي"]}},
+  {"id": "new42", "icon": "start", "accent": "#65d49c", "en": {"title": "New in v42", "sub": "Latest update", "steps": ["🥄 Quantity screen: ½ or 1 teaspoon / tablespoon buttons, with the weight in grams."], "badges": ["Spoons"]}, "ar": {"title": "الجديد في v42", "sub": "آخر تحديث", "steps": ["🥄 في شاشة الكمية: أزرار نص أو معلقة صغيرة وكبيرة، ومعاها الوزن بالجرام."], "badges": ["المعلقة"]}},
   {"id": "new41", "icon": "start", "accent": "#65d49c", "en": {"title": "What's new in v41", "sub": "Latest update", "steps": ["🍔 Full restaurant menus are gone: pick or type a place, type the item, tap Find item.", "🍟 Sizes and combo options appear to choose from.", "📷 You can take or upload a photo of the item.", "🏠 Home drinks are back: coffee, milk, sugar, chocolate, juice and extras, by spoon or gram."], "badges": ["Fast add", "Home drinks"]}, "ar": {"title": "الجديد في v41", "sub": "آخر تحديث", "steps": ["🍔 اتشالت منيوهات المطاعم الكاملة: اختار المكان أو اكتبه، اكتب المنتج، ودوس هات المنتج.", "🍟 الأحجام واختيارات الكومبو بتظهر تختار منها.", "📷 تقدر تصوّر المنتج أو ترفع صورته.", "🏠 مشروبات البيت رجعت: قهوة ولبن وسكر وشوكولاتة وعصاير وإضافات، بالمعلقة أو الجرام."], "badges": ["إضافة سريعة", "مشروبات البيت"]}},
   {
     id:"start",icon:"start",accent:"#d9a941",
@@ -335,7 +342,7 @@ function renderGuideHtml(){
   <div class="hg-wrap" dir="${dir}">
     <div class="hg-top">
       <button type="button" class="hg-close" id="helpClose">${t("→ رجوع","← Back")}</button>
-      <span class="hg-ver">Black Stone Fuel · ${typeof APP_VERSION!=="undefined"?APP_VERSION:"v41"}</span>
+      <span class="hg-ver">Black Stone Fuel · ${typeof APP_VERSION!=="undefined"?APP_VERSION:"0.101"}</span>
     </div>
     <div class="hg-hero">
       <h2>${t("دليل استخدام التطبيق","How to Use Black Stone Fuel")}</h2>
