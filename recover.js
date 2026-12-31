@@ -1,7 +1,7 @@
 // Rescue layer: independent of app.js, so it still works when the app is broken.
 (()=>{
 const GOOD="bsgood",FLAG="./__rollback";
-const FILES=["./","./index.html","./style.css","./recover.js","./app.js","./photo.js","./usda.js","./nav.js","./help.js","./dropdown.js","./manifest.webmanifest"];
+const FILES=["./","./index.html","./style.css","./recover.js","./app.js","./us-menus.js","./photo.js","./usda.js","./nav.js","./help.js","./dropdown.js","./manifest.webmanifest","./privacy.html","./icons/favicon.png","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./icons/maskable-512.png"];
 let broken=false,busy=false;
 const T=(a,e)=>{try{return JSON.parse(localStorage.getItem("bsfit2")).lang==="ar"?a:e}catch(x){return e}};
 const remote=async()=>{const r=await fetch("./sw.js?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw 0;return((await r.text()).match(/bsfuel-v\d+/)||[""])[0]};

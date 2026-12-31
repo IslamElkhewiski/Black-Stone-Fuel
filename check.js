@@ -121,14 +121,14 @@ eval(code + `
 
   // 10. v14 contract checks (sw.js, version badge, default en/ltr, no nagging Cloud AI prompt)
   const swTxt = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-  assert(swTxt.includes("bsfuel-v27"), "sw.js missing bsfuel-v27");
+  assert(swTxt.includes("bsfuel-v30"), "sw.js missing bsfuel-v30");
   assert(swTxt.includes("SKIP_WAITING"), "sw.js missing SKIP_WAITING message handler");
   assert(swTxt.includes("privacy.html"), "sw.js missing privacy.html precache");
   assert(swTxt.includes("openfoodfacts.org"), "sw.js missing openfoodfacts.org bypass");
-  assert(!swTxt.includes("generativelanguage.googleapis.com"), "sw.js must not reference Gemini API");
-  assert(APP_VERSION === "v27", "APP_VERSION must be v14");
+  assert(swTxt.includes("generativelanguage.googleapis.com"), "sw.js must exclude Gemini API from cache");
+  assert(APP_VERSION === "v30", "APP_VERSION must be v30");
   assert(/\\d{4}-\\d{2}-\\d{2}\\s+\\d{2}:\\d{2}/.test(APP_BUILD), "APP_BUILD must include date and time");
-  assert(SW_CACHE === "bsfuel-v27", "SW_CACHE must match bsfuel-v27");
+  assert(SW_CACHE === "bsfuel-v30", "SW_CACHE must match bsfuel-v30");
 
   const idxTxt = fs.readFileSync(path.join(root, "index.html"), "utf8");
   assert(idxTxt.includes('<html lang="en" dir="ltr">'), "index.html must default to en/ltr");
@@ -142,9 +142,17 @@ eval(code + `
   const appTxt = fs.readFileSync(path.join(root, "app.js"), "utf8");
   assert(!/connect cloud ai|must connect/i.test(appTxt), "app.js should not nag to connect Cloud AI");
   assert(appTxt.includes("localSearch"), "app.js missing combined localSearch()");
-  assert(!appTxt.includes("bsfuel_ai_key"), "app.js must not contain bsfuel_ai_key");
-  assert(!appTxt.includes("generativelanguage.googleapis.com"), "app.js must not contain Gemini API endpoint");
-  assert(!appTxt.includes("aistudio.google.com"), "app.js must not contain AI Studio prompt");
+  assert(!/AIza[0-9A-Za-z_-]{20,}/.test(appTxt), "SECURITY FAIL: hardcoded API key found in app.js!");
+  const photoTxt = fs.readFileSync(path.join(root, "photo.js"), "utf8");
+  assert(!/AIza[0-9A-Za-z_-]{20,}/.test(photoTxt), "SECURITY FAIL: hardcoded API key found in photo.js!");
+  assert(photoTxt.includes("bsfuel_gemini_key"), "photo.js must store BYO key in bsfuel_gemini_key");
+  assert(photoTxt.includes("parseGeminiNutrition"), "photo.js missing parseGeminiNutrition");
+  const usTxt = fs.readFileSync(path.join(root, "us-menus.js"), "utf8");
+  assert(!/AIza[0-9A-Za-z_-]{20,}/.test(usTxt), "SECURITY FAIL: hardcoded API key found in us-menus.js!");
+  assert(swTxt.includes("us-menus.js"), "sw.js missing us-menus.js precache");
+  assert(!usTxt.includes("const US_MENUS="), "v30 must not include stale static US_MENUS dataset");
+  assert(usTxt.includes("lookupRestaurantLive") && usTxt.includes("extractGroundingSources") && usTxt.includes("US_FOODS") && usTxt.includes("COMBOS_STORE"), "us-menus.js missing v30 live lookup");
+  assert(photoTxt.includes("verifyGemKey") && photoTxt.includes("bsfuel_gemini_auto"), "photo.js missing Check & Save / Auto AI");
   // 12. v24 photo-search & Open Food Facts helper tests
   assert(isBarcode("6223001870123") === true, "isBarcode should accept 13-digit EAN");
   assert(isBarcode("12345678") === true, "isBarcode should accept 8-digit EAN");
@@ -197,7 +205,7 @@ if (fail.length) {
   for (const m of fail) console.error(" - " + m);
   process.exit(1);
 }
-console.log("All checks passed (integrity, 166 items, Atwater, units, fry oil, migration, heal, backup security, SW v27 + Photo Search Fix + Open Food Facts Parser)");
+console.log("All checks passed (integrity, 166 items, Atwater, units, fry oil, migration, heal, backup security, SW v30 + Photo Search Fix + Open Food Facts Parser)");
 
 // How-to-use guide must match the buttons in the code
 {const rd=f=>fs.readFileSync(path.join(root,f),"utf8");

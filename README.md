@@ -1,19 +1,22 @@
-# Black Stone Fuel (v26)
+# Black Stone Fuel (v30 — Live US Edition)
 
-English / Arabic calorie tracker PWA — **100% standalone, zero API keys, zero setup.** Default **English (`LTR`)** with instant Arabic (`RTL`) toggle.
+English / Arabic calorie tracker PWA — **default English (`LTR`)** with instant Arabic (`RTL`) toggle, zero backend, and **all personal data stored locally on your device**.
 
-## What's New in v24
-- **Version:** `v26` (`bsfuel-v26`), built `2026-12-28 19:46 UTC`.
-- **Clean Modern Typography:**
-  - **English (`en` / `ltr`):** **`Inter`** (400–800) with crisp system sans fallback (`SF Pro`, `system-ui`, `Segoe UI`), tight bold headings (`-0.02em`), tracked uppercase micro-labels (`0.08em`), and **`tabular-nums`** for aligned calorie, macro, weight, and calendar figures.
-  - **Arabic (`ar` / `rtl`):** **`IBM Plex Sans Arabic`** (400–700) with zero uppercase letter-spacing and comfortable `1.5` line-height.
-  - Replaced `Playfair Display`, `Tinos`, and `Amiri` across `index.html`, `privacy.html`, `style.css`, and PDF canvas rendering.
-- **Full Anti-Clipping & Sizing Audit:** Removed forced `white-space: nowrap; overflow: hidden` clipping on `.tile`, `.chip`, `.go`, `.tl b`, `.tl small`, and `.up-time`/`.up-sub`; added `min-width: 0` on flex text children, `flex-shrink: 0` on icons/badges, comfortable mobile padding (`360px`–`390px`), and raised `fit()` minimum font floor to `11.5px`.
-- **All v16 features preserved:** Zero-key one-screen Photo Helper (`BarcodeDetector` → Open Food Facts + Google Lens share sheet + combined 166-item & live search), sleek Update & Quick-Controls Pill Card (`EN | AR` + `lb/oz | kg/g` + `↻` live GitHub update check), simplified Saved Data dropdown, and `privacy.html`.
+## What's New in v30
+- **Version:** `v30` (`bsfuel-v30`), built `2026-12-30 17:50 UTC`.
+- **Live Online Restaurant Lookup (`us-menus.js`):**
+  - Removed all 56 stale hardcoded restaurant menu items (zero outdated calorie lists!).
+  - Pick a quick-fill chain pill (`McDonald's`, `Taco Bell`, `KFC`, `Chick-fil-A`, `Chipotle`, `In-N-Out`, `Subway`, `Starbucks`) or type **any** restaurant name + your exact meal & customizations.
+  - Queries Gemini with **Google Search grounding** (`tools: [{ google_search: {} }]`) to fetch current official published menu nutrition and displays clickable source links (`groundingChunks`).
+  - Automatically retries once without grounding if your API key/tier doesn't support it, clearly labeling the result *"AI estimate (live web search unavailable on this key)"*.
+- **One-Time Gemini Key Setup (`Check & Save` + `Auto AI`):**
+  - Live `Check & Save` verification button with `AbortController` timeout (`Connected ✓ (Saved on this device)` or specific error).
+  - Toggle **`Use AI automatically on photos`** (`bsfuel_gemini_auto`, default ON after verification) — snapping/picking a photo immediately runs Gemini Vision and opens the editable review card.
+  - Keys and flags stay strictly local in `localStorage` and are never exported in JSON backups.
+- **Preserved from v28/v29:** 44 US grocery staples + `All / US / Egyptian` filter, zero-drift US serving units (`g`, `oz`, `cup`, `tbsp`, `serving`), Saved Combos (`bsfuel_combos`), PDF wrap/`room()` pagination, responsive `clamp()` layout, and zero-drift `rawBase`/`cupBase`.
 
 ## Verify Locally
 ```bash
-node --check app.js
-node --check sw.js
+node --check *.js
 node check.js
 ```
