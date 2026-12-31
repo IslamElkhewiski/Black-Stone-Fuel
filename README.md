@@ -5,6 +5,15 @@ English / Arabic calorie tracker PWA — **default English (`LTR`)** with instan
 ## Rule for AI assistants / قاعدة لأي موديل
 Read `AI_INSTRUCTIONS.md` before editing.
 
+## What's New in v40
+- Quick add: restaurant + item name or photo, with up to 3 matches.
+
+## What's New in v39
+- Menu timeout fix: faster model, low thinking, shorter list, labeled estimate fallback.
+
+## What's New in v38
+- Fixed: Drinks & Cafes button did nothing.
+
 ## What's New in v37
 - Gemini models updated to `gemini-3.8-flash` / `gemini-3.5-flash-lite` with automatic fallback on 404.
 - Dishes opens the restaurant menu explorer; menus expire after 3 days.

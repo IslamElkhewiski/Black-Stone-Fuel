@@ -51,6 +51,7 @@ const HELP=[["#navBack","↩️","رجوع خطوة للشاشة اللي قبل
 ["dmcat","🗂️","فلترة منيو الكافيه حسب القسم (قهوة، بارد، كيك، مخبوزات)","Filter cafe menu by category (coffee, iced, cakes, bakery)"],
 ["pickLiveDrink","➕","اختار أي مشروب أو كيكة لمراجعة الكمية والحجم وتسجيلها","Pick a drink or cake item to review size/amount and log it"],
 ["rrKind","🔄","بدّل نوع التسجيل بين مشروب أو أكل/كيك قبل الحفظ","Toggle logging as Drink vs Food / Cake before saving"],
+["quickGo","⚡","هات سعرات منتج باسم المطعم واسم المنتج","Get calories by restaurant and item name"],
 ["rbrand","🏷️","اختيار مطعم أمريكي لتحميل المنيو الحي","Tap a US restaurant to load its live menu"],
 ["restCustomGo","🔎","البحث عن أي مطعم أمريكي غير موجود بالقائمة","Search any custom US restaurant live menu"],
 ["rbrandRefresh","↻","إعادة تحميل منيو المطعم من الويب","Refresh restaurant live menu"],
@@ -108,8 +109,17 @@ const GUIDE_ICONS={
 
 // Single-source bilingual guide (EN + Egyptian AR)
 // RULE for any person or AI editing this app: read AI_INSTRUCTIONS.md and update this guide with every change.
-const GUIDE_VERSION="v37";
+const GUIDE_VERSION="v40";
 const GUIDE_DATA=[
+  {id:"new40",icon:"start",accent:"#65d49c",
+    en:{title:"New in v40: Quick add",sub:"Latest update",steps:["🍔 Open Eating out (or Add food → Dishes).","✍️ Type the restaurant and the item, then tap Get calories.","📷 Or take a photo of the item or its name.","✅ Pick the right match, check size and calories, then add it to your day."],badges:["Quick add"]},
+    ar:{title:"الجديد في v40: إضافة سريعة",sub:"آخر تحديث",steps:["🍔 افتح أكل خارجي (أو إضافة أكل ← أكلات جاهزة).","✍️ اكتب اسم المطعم واسم المنتج ودوس هات السعرات.","📷 أو صوّر المنتج أو اسمه.","✅ اختار الصح، راجع الحجم والسعرات، وضيفه ليومك."],badges:["إضافة سريعة"]}},
+  {id:"fix39",icon:"start",accent:"#65d49c",
+    en:{title:"Fixed in v39",sub:"Latest update",steps:["⚡ Restaurant menus use a faster model and a shorter list (20–24 items).","⏳ Loading can take up to 2 minutes. If web search fails, you get a labeled AI estimate."],badges:["Menus"]},
+    ar:{title:"تصليح v39",sub:"آخر تحديث",steps:["⚡ منيو المطاعم بقى بموديل أسرع وقايمة أقصر (20–24 صنف).","⏳ التحميل ممكن ياخد لحد دقيقتين. ولو بحث الويب فشل هيظهر تقدير مكتوب عليه إنه تقدير."],badges:["المنيو"]}},
+  {id:"fix38",icon:"start",accent:"#65d49c",
+    en:{title:"Fixed in v38",sub:"Latest update",steps:["☕ The Drinks & Cafes button on the home screen opens again."],badges:["Drinks"]},
+    ar:{title:"تصليح v38",sub:"آخر تحديث",steps:["☕ زرار شرب وكافيهات في الرئيسية رجع يفتح."],badges:["المشروبات"]}},
   {id:"new",icon:"start",accent:"#65d49c",
     en:{title:"What's new in v37",sub:"Latest update",steps:["🍲 Add food → Dishes now asks which restaurant, then shows its menu with calories.","🗓 Menus are searched again after 3 days; the fetch date is shown. Tap ↻ to refresh now.","📷 Photo scan and menus use the current Gemini 3 models.","✅ After updating, open Gemini settings and tap Check & Save."],badges:["Dishes","Gemini 3"]},
     ar:{title:"الجديد في v37",sub:"آخر تحديث",steps:["🍲 إضافة أكل ← أكلات جاهزة: بيسألك من أنهي مطعم وبعدين يعرض المنيو بالسعرات.","🗓 المنيو بيتبحث عنه من جديد بعد 3 أيام وتاريخه ظاهر. دوس ↻ للتحديث فورًا.","📷 تصوير الأكل والمنيو شغالين بموديلات Gemini 3 الحالية.","✅ بعد التحديث افتح إعدادات Gemini ودوس فحص وحفظ."],badges:["المطاعم","Gemini 3"]}},
@@ -392,7 +402,7 @@ function renderGuideHtml(){
   <div class="hg-wrap" dir="${dir}">
     <div class="hg-top">
       <button type="button" class="hg-close" id="helpClose">${t("→ رجوع","← Back")}</button>
-      <span class="hg-ver">Black Stone Fuel · ${typeof APP_VERSION!=="undefined"?APP_VERSION:"v37"}</span>
+      <span class="hg-ver">Black Stone Fuel · ${typeof APP_VERSION!=="undefined"?APP_VERSION:"v40"}</span>
     </div>
     <div class="hg-hero">
       <h2>${t("دليل استخدام التطبيق","How to Use Black Stone Fuel")}</h2>

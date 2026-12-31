@@ -234,13 +234,13 @@ async function fetchBrandLiveMenu(brandName,forceRefresh=false){
   if(!key)throw new Error("NO_KEY");
   const model=typeof getGemModel==="function"?getGemModel():"gemini-3.8-flash";
   const prompt=`Today is ${new Date().toISOString().slice(0,10)}. Search the official website for the NEWEST current US menu and nutrition facts for "${chain}".
-Return ONLY a single valid JSON object listing a FULL categorized menu of 30 to 40 current items, including new and limited-time ones, spanning ALL available categories (Burgers/Entrees, Chicken, Sides/Fries, Breakfast, Salads, Desserts, Drinks, Sauces) with exact keys:
+Return ONLY a single valid JSON object listing a FULL categorized menu of 20 to 24 current items, including new ones, spanning ALL available categories (Burgers/Entrees, Chicken, Sides/Fries, Breakfast, Salads, Desserts, Drinks, Sauces) with exact keys:
 {"chain":"${chain}","items":[{"name_en":"Item name","name_ar":"Arabic name","category":"Burgers/Entrees|Chicken|Sides/Fries|Breakfast|Salads|Desserts|Drinks|Sauces","kcal":0,"kcal_min":0,"kcal_max":0,"p":0,"c":0,"f":0,"serving_g":220,"serving_note":"Short note on serving/sauces","confidence":"high|medium|low"}]}
 Use published official US calorie/macro values per single item/serving. No markdown fences, no extra prose.`;
 
   const callApi=async(withGrounding)=>{
     const ctrl=new AbortController();
-    const timer=setTimeout(()=>ctrl.abort(),28000);
+    const timer=setTimeout(()=>ctrl.abort(),withGrounding?75000:40000);
     try{
       const body={
         contents:[{parts:[{text:prompt}]}],
@@ -251,7 +251,8 @@ Use published official US calorie/macro values per single item/serving. No markd
       }else{
         body.generationConfig.responseMimeType="application/json";
       }
-      const res=await gemFetch(key,model,body,ctrl.signal);
+      body.generationConfig.thinkingConfig={thinkingLevel:"low"};
+      const res=await gemFetch(key,"gemini-3.5-flash-lite",body,ctrl.signal);
       if(!res.ok){
         const errTxt=await res.text().catch(()=>"");
         throw new Error(`HTTP_${res.status}:${errTxt.slice(0,180)}`);
@@ -270,7 +271,7 @@ Use published official US calorie/macro values per single item/serving. No markd
     data=await callApi(true);
   }catch(e){
     const msg=String(e&&e.message||e||"");
-    if(/HTTP_400|HTTP_429|google_search|tool|not supported|unknown name/i.test(msg)){
+    if(/TIMEOUT|HTTP_400|HTTP_429|google_search|tool|not supported|unknown name/i.test(msg)){
       grounded=false;
       data=await callApi(false);
     }else{
@@ -287,9 +288,9 @@ Use published official US calorie/macro values per single item/serving. No markd
     fetched_at:Date.now(),
     source_note:grounded
       ?(sources.length?T("مصدر مباشر من بحث الويب","Live web search grounded"):T("بحث ويب مباشر (بدون روابط مرفقة)","Live web search (no citations returned)"))
-      :T("تقدير ذكاء اصطناعي — بحث الويب غير متاح لهذا المفتاح","AI estimate — live web search unavailable on this key")
+      :T("تقدير ذكاء اصطناعي — بحث الويب ما اشتغلش، ممكن يكون قديم","AI estimate — web search did not work, may be outdated")
   };
-  brandMenuCache[cacheKey]=result;
+  if(grounded)brandMenuCache[cacheKey]=result;
   saveMenuCache(REST_MENUS_STORE,brandMenuCache);
   return{...result,from_cache:false};
 }
@@ -355,3 +356,39 @@ Include 16 to 24 popular items with realistic official US nutrition figures and 
   saveMenuCache(DRINK_MENUS_STORE,drinkMenuCache);
   return{...result,from_cache:false};
 }
+
+// Quick lookup: restaurant + product name (or a photo of it) -> closest matches, shown as a short menu
+let quickR="",quickP="",quickBusy=false;
+async function findItem(chain,product,file){
+  const key=getGemKey();
+  const parts=[{text:`Today is ${new Date().toISOString().slice(0,10)}. A customer in the US bought an item. Restaurant: "${chain||"read it from the photo"}". Item: "${product||"identify it from the photo"}". The name may be misspelled or in Arabic. Find the matching item(s) on the current official US menu with published nutrition. Return ONLY JSON {"chain":"restaurant name","items":[{"name_en":"","name_ar":"","category":"","kcal":0,"p":0,"c":0,"f":0,"serving_g":0,"serving_note":"size"}]} with the best match first and at most 3 (sizes or close variants). If nothing matches, return an empty items list.`}];
+  if(file){const img=await compressForGemini(file);parts.push({inline_data:{mime_type:img.mimeType,data:img.base64}})}
+  const ask=async web=>{
+    const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),web?45000:30000);
+    try{
+      const body={contents:[{parts}],generationConfig:{thinkingConfig:{thinkingLevel:"low"}}};
+      if(web)body.tools=[{google_search:{}}];else body.generationConfig.responseMimeType="application/json";
+      const res=await gemFetch(key,"gemini-3.5-flash-lite",body,ctrl.signal);
+      if(!res.ok)throw new Error(`HTTP_${res.status}:${(await res.text()).slice(0,150)}`);
+      const data=await res.json(),menu=parseBrandMenuJson(gemText(data),chain||"Restaurant");
+      return{...menu,grounded:web,sources:web?extractGroundingSources(data):[],fetched_at:Date.now(),source_note:web?T("من بحث الويب — راجع الاسم والحجم","From web search — check name and size"):T("تقدير ذكاء اصطناعي — من غير بحث ويب","AI estimate — no web search")};
+    }finally{clearTimeout(timer)}
+  };
+  try{return await ask(true)}catch(e){if(/HTTP_40[13]|API key/i.test(e.message))throw e;return ask(false)}
+}
+async function runQuick(file){
+  if(quickBusy)return;
+  quickR=($("#quickR")?.value||"").trim();quickP=($("#quickP")?.value||"").trim();
+  if(!file&&(!quickR||!quickP))return say(T("اكتب اسم المطعم واسم المنتج.","Type the restaurant and the item."));
+  if(!getGemKey()){go("gemini");return}
+  quickBusy=true;restMenu=null;restEstErr="";restMenuCat="all";restMenuFilter="";render();
+  try{
+    const m=await findItem(quickR,quickP,file);
+    if(!m.items.length)throw new Error("NONE");
+    restMenu=m;restChain=m.chain;
+  }catch(e){restEstErr=/NONE|EMPTY/.test(e.message)?T("ما لقيتش المنتج. اكتب الاسم أوضح أو صوّره.","Item not found. Type it more clearly or take a photo."):geminiErrorMsg(e)}
+  quickBusy=false;
+  if(step==="restaurants"){render();document.querySelector("#v .off-list, #v .warn")?.scrollIntoView({block:"center"})}
+}
+document.addEventListener("click",e=>{if(e.target.closest?.('[data-a="quickGo"]'))runQuick()});
+document.addEventListener("change",e=>{if(e.target.id==="quickPhoto"&&e.target.files[0])runQuick(e.target.files[0])});
