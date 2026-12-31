@@ -5,6 +5,12 @@ English / Arabic calorie tracker PWA — **default English (`LTR`)** with instan
 ## Rule for AI assistants / قاعدة لأي موديل
 Read `AI_INSTRUCTIONS.md` before editing.
 
+## What's New in 0.1.1
+- Delete a single item with Yes/No. Version format is now 0.1.1, 0.1.2, …
+
+## What's New in 0.102
+- Item search: retries, shows the real API error, web search link.
+
 ## What's New in 0.101
 - New version numbering (0.101, 0.102, …).
 

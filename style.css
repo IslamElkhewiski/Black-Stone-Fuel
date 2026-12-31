@@ -145,3 +145,6 @@ html[lang=ar] .tile,html[lang=ar] .tl b,html[lang=ar] .tl small,html[lang=ar] .c
 .facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}.facts div{border:1px solid var(--line);border-radius:14px;background:var(--field);padding:10px 4px;text-align:center}.facts b{display:block;font-size:1.3rem;color:var(--gold2);font-variant-numeric:tabular-nums}.facts small,.facts span{display:block}
 @media(max-width:380px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .disc{border:1px solid #4aa8e8;background:rgba(74,168,232,.14);color:#9fd4ff;border-radius:12px;padding:10px 12px;margin:12px 0;text-align:center}
+
+.irow{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px 44px;gap:6px;align-items:center;border-top:1px solid var(--line);padding:8px 0;text-align:start}.irow small{display:block;opacity:.75}.irow button{width:44px;min-width:0;padding:0;margin:0}.irow .del{border-color:#ef5b5b}
+dialog.ask{border:1px solid var(--line);border-radius:18px;background:#141518;color:#fff;width:min(360px,88vw);text-align:center;padding:18px}dialog.ask::backdrop{background:rgba(0,0,0,.65)}
