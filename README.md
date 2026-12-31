@@ -1,9 +1,12 @@
-# Black Stone Fuel (v31 — Nationwide US Edition)
+# Black Stone Fuel (v36 — Nationwide US Edition)
 
 English / Arabic calorie tracker PWA — **default English (`LTR`)** with instant Arabic (`RTL`) toggle, zero backend, and **all personal data stored locally on your device**.
 
-## What's New in v31
-- **Version:** `v31` (`bsfuel-v31`), built `2026-12-30 23:15 UTC`.
+## What's New in v36
+- **Version:** `v36` (`bsfuel-v36`), built `2026-12-31 08:15 UTC`.
+- **Direct API Key Links in Settings:** Added prominent direct links to Google AI Studio (`https://aistudio.google.com/apikey`) with 4-step EN/AR setup instructions and USDA signup (`https://fdc.nal.usda.gov/api-key-signup`) with `DEMO_KEY` fallback noted.
+- **Redesigned Bilingual `How to use` (`help.js` / `GUIDE_DATA`):** Visual inline SVG icon badges, numbered steps, clear EN (`dir="ltr"`) & Egyptian AR (`dir="rtl"`) coverage of every feature, full button reference, and Medical Disclaimer.
+- **Bilingual Footer:** Copyright, developer credit, logo alt text, and Privacy & Disclaimer link under the bottom logo now switch dynamically between English (`dir="ltr"`) and Arabic (`dir="rtl"`) on load and language toggle.
 - **100% US Nationwide Built-In Catalog:** Removed all Egyptian-specific built-in dishes and the old `All / US / Egyptian` filter bar. Past user-logged history in `bsfit2` remains completely untouched.
 - **Brand-First Live Restaurant Menu Explorer (`us-menus.js`):**
   - 18 popular & trending nationwide US chains: **McDonald's, Taco Bell, Jack in the Box, Dave's Hot Chicken, In-N-Out, Chick-fil-A, Chipotle, KFC, Panda Express, El Pollo Loco, Subway, Starbucks, Wendy's, Burger King, Popeyes, Raising Cane's, Wingstop, Panera Bread**.

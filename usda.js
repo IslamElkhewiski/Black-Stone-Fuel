@@ -1,4 +1,4 @@
-// USDA FoodData Central live integration (v31).
+// USDA FoodData Central live integration (v34): per-100g/1g/oz + per-100mL/1mL/fl-oz for liquids.
 // Optional free key stored strictly on-device (bsfuel_usda_key); never hardcoded or exported.
 // Single-food live lookups fall back to USDA's public DEMO_KEY if no personal key is saved yet.
 const USDA_MAP={"Instant coffee":[14214,"BEVERAGES,COFFEE,INST,REG,PDR"],"Espresso shot":[14210,"BEVERAGES,COFFEE,BREWED,ESPRESSO,REST-PREP"],"Filter coffee":[14209,"BEVERAGES,COFFEE,BREWED,PREP W/ TAP H2O"],"Tea bag":[14355,"BEVERAGES,TEA,BLACK,BREWED,PREP W/ TAP H2O"],"Herbal tea":[14381,"BEVERAGES,TEA,HERB,OTHER THAN CHAMOMILE,BREWED"],"Whole milk":[1077,"MILK,WHL,3.25% MILKFAT,W/ ADDED VITAMIN D"],"Semi-skim":[1174,"MILK,RED FAT,FLUID,2% MILKFAT,WO/ ADDED VIT A & VIT D"],"Skim":[1085,"MILK,NONFAT,FLUID,W/ ADDED VIT A & VIT D (FAT FREE OR SKIM)"],"Almond":[14091,"BEVERAGES,ALMOND MILK,UNSWTND,SHELF STABLE"],"Soy milk":[16120,"SOYMILK,ORIGINAL & VANILLA,UNFORTIFIED"],"Milk powder":[1090,"MILK,DRY,WHL,W/ ADDED VITAMIN D"],"Condensed milk":[1095,"MILK,CND,COND,SWTND"],"White sugar packet":[19335,"SUGARS,GRANULATED"],"White sugar":[19335,"SUGARS,GRANULATED"],"Brown sugar":[19334,"SUGARS,BROWN"],"Honey":[19296,"HONEY"],"Raw cocoa":[19165,"COCOA,DRY PDR,UNSWTND"],"Chocolate syrup":[14181,"BEVERAGES,CHOC SYRUP"],"Orange juice":[9206,"ORANGE JUICE,RAW"],"Regular cola":[14148,"BEVERAGES,CARB,COLA,REG"],"Whipped cream":[1054,"CREAM,WHIPPED,CRM TOPPING,PRESSURIZED"],"Ice cream":[19095,"ICE CREAMS,VANILLA"],"Banana (for drinks)":[9040,"BANANAS,RAW"],"Ground beef 10%":[23562,"BEEF,GROUND,90% LN MEAT / 10% FAT,RAW"],"Ground beef 20%":[23572,"BEEF,GROUND,80% LN MEAT / 20% FAT,RAW"],"Liver":[13325,"BEEF,VAR MEATS&BY-PRODUCTS,LIVER,RAW"],"Thigh skinless":[5096,"CHICKEN,BROILERS OR FRYERS,DK MEAT,THIGH,MEAT ONLY,RAW"],"Chicken with skin":[5006,"CHICKEN,BROILERS OR FRYERS,MEAT & SKN,RAW"],"Turkey breast":[5710,"TURKEY,RTL PARTS,BREAST,MEAT ONLY,RAW"],"Tilapia":[15261,"FISH,TILAPIA,RAW"],"Shrimp":[15270,"CRUSTACEANS,SHRIMP,RAW (NOT PREVIOUSLY FROZEN)"],"Tuna in water":[15121,"FISH,TUNA,LT,CND IN H2O,DRND SOL"],"Egg":[1123,"EGG,WHL,RAW,FRSH"],"Egg white":[1124,"EGG,WHITE,RAW,FRESH"],"Lamb chops":[17029,"LAMB,DOM,RIB,LN&FAT,1/4\"FAT,CHOIC,RAW"],"Duck":[5139,"DUCK,DOMESTICATED,MEAT&SKN,RAW"],"Chicken wings":[5100,"CHICKEN,BROILERS OR FRYERS,WING,MEAT&SKN,RAW"],"Boiled egg":[1129,"EGG,WHL,CKD,HARD-BOILED"],"Rice raw":[20444,"RICE,WHITE,LONG-GRAIN,REG,RAW,UNENR"],"Rice cooked":[20045,"RICE,WHITE,LONG-GRAIN,REG,ENR,CKD"],"Pasta raw":[20120,"PASTA,DRY,ENR"],"Bulgur raw":[20012,"BULGUR,DRY"],"Oats":[20038,"OATS"],"Potato":[11352,"POTATOES,FLESH & SKN,RAW"],"Sweet potato":[11507,"SWEET POTATO,RAW,UNPREP"],"Brown rice cooked":[20037,"RICE,BROWN,LONG-GRAIN,CKD"],"Vermicelli pasta raw":[20120,"PASTA,DRY,ENR"],"Pasta cooked":[20121,"PASTA,CKD,ENR,WO/ ADDED SALT"],"Brown bread":[18075,"BREAD,WHOLE-WHEAT,COMM. PREPARED"],"Quinoa cooked":[20137,"QUINOA,CKD"],"Tomato":[11529,"TOMATOES,RED,RIPE,RAW,YEAR RND AVERAGE"],"Cucumber":[11205,"CUCUMBER,WITH PEEL,RAW"],"Onion":[11282,"ONIONS,RAW"],"Garlic":[11215,"GARLIC,RAW"],"Pepper":[11333,"PEPPERS,SWT,GRN,RAW"],"Zucchini":[11477,"SQUASH,SMMR,ZUCCHINI,INCL SKN,RAW"],"Eggplant":[11209,"EGGPLANT,RAW"],"Carrot":[11124,"CARROTS,RAW"],"Okra":[11278,"OKRA,RAW"],"Spinach":[11457,"SPINACH,RAW"],"Broccoli":[11090,"BROCCOLI,RAW"],"Lettuce":[11251,"LETTUCE,COS OR ROMAINE,RAW"],"Lentils raw":[16069,"LENTILS,RAW"],"Chickpeas":[16357,"CHICKPEAS,MATURE SEEDS,CKD,BLD,W/SALT"],"White beans":[16050,"BEANS,WHITE,MATURE SEEDS,CKD,BLD,WO/SALT"],"Yogurt":[1116,"YOGURT,PLN,WHL MILK,8 GRAMS PROT PER 8 OZ"],"Greek yogurt":[1256,"YOGURT,GREEK,PLN,NONFAT"],"Cottage cheese":[1012,"CHEESE,COTTAGE,CRMD,LRG OR SML CURD"],"White cheese":[1019,"CHEESE,FETA"],"Mozzarella":[1026,"CHEESE,MOZZARELLA,WHL MILK"],"Banana":[9040,"BANANAS,RAW"],"Apple":[9003,"APPLES,RAW,WITH SKIN"],"Orange":[9200,"ORANGES,RAW,ALL COMM VAR"],"Date":[9087,"DATES,DEGLET NOOR"],"Watermelon":[9326,"WATERMELON,RAW"],"Grapes":[9132,"GRAPES,RED OR GRN (EURO TYPE,SUCH AS THOMPSON SEEDLESS),RAW"],"Mango":[9176,"MANGOS,RAW"],"Strawberry":[9316,"STRAWBERRIES,RAW"],"Avocado oil":[4581,"OIL,AVOCADO"],"Olive oil":[4053,"OIL,OLIVE,SALAD OR COOKING"],"Corn oil":[4518,"OIL,CORN,INDUSTRIAL & RTL,ALLPURP SALAD OR COOKING"],"Sunflower oil":[4506,"OIL,SUNFLOWER,LINOLEIC,(APPROX. 65%)"],"Ghee":[1003,"BUTTER OIL,ANHYDROUS"],"Mayonnaise":[4025,"SALAD DRSNG,MAYO,REG"],"Ketchup":[11949,"CATSUP,LOW SODIUM"],"Tomato paste":[11546,"TOMATO PRODUCTS,CND,PASTE,WO/ SALT ADDED"],"Olives":[9193,"OLIVES,RIPE,CND (SMALL-EXTRA LRG)"],"Green tea":[14278,"BEVERAGES,TEA,GRN,BREWED,REG"],"Cinnamon":[2010,"CINNAMON,GROUND"],"Salmon":[15236,"SALMON,ATLANTIC,FARMED,RAW"],"Tuna in oil":[15119,"TUNA,LT,CND IN OIL,DRND SOL"],"Mackerel fish":[15046,"MACKEREL,ATLANTIC,RAW"],"Sardine fish":[15088,"SARDINE,ATLANTIC,CND IN OIL,DRND SOL W/BONE"],"Calamari fish":[15175,"SQUID,MIXED SPECIES,RAW"],"Peas":[11304,"PEAS,GREEN,RAW"],"Green beans":[11052,"BEANS,SNAP,GREEN,RAW"],"Coconut oil":[4047,"OIL,COCNT"],"Butter":[1001,"BUTTER,WITH SALT"],"Cumin spice":[2014,"CUMIN SEED"],"Black pepper spice":[2030,"PEPPER,BLACK"],"Paprika spice":[2028,"PAPRIKA"],"Chili spice":[2009,"CHILI POWDER"],"Turmeric spice":[2043,"TURMERIC,GROUND"],"Coriander spice":[2013,"CORIANDER SEED"],"Chicken breast":[5062,"CHICKEN,BROILER OR FRYERS,BRST,SKINLESS,BNLESS,MEAT ONLY,RAW"]};
@@ -36,20 +36,40 @@ async function usdaFetch(url){
   }
 }
 
+function usdaDensity(desc){
+  const s=String(desc||"").toLowerCase();
+  if(/oil\b/.test(s))return 0.92;
+  if(/\b(milk|yogurt|kefir|buttermilk|cream|half and half|egg nog|soy ?milk|almond ?milk)\b/.test(s)&&!/powder|dry\b/.test(s))return 1.03;
+  return 1;
+}
+function usdaIsLiquid(desc){
+  const s=String(desc||"").toLowerCase();
+  return /\b(milk|juice|coffee|tea|cola|soda|beverage|drink|broth|oil|syrup|water|shake|smoothie|espresso|soymilk|buttermilk|kefir|cream)\b/.test(s)&&!/powder|dry\b|mix\b/.test(s);
+}
 function parseUsdaFood(f){
   if(!f||!Array.isArray(f.foodNutrients))return null;
   const v=(...ids)=>{for(const id of ids){const n=f.foodNutrients.find(n=>String(n.nutrientNumber)===id);if(n&&Number.isFinite(n.value))return Math.round(n.value*10)/10}return 0};
   const o={k:v("208","958","957"),p:v("203"),c:v("205"),f:v("204")};
   if(!Object.values(o).every(n=>n>=0))return null;
+  const description=String(f.description||"");
+  const density=usdaDensity(description);
+  const isLiquid=usdaIsLiquid(description);
+  const per100ml=o.k*density;
   return{
     fdcId:f.fdcId||null,
-    description:String(f.description||""),
+    description,
     dataType:String(f.dataType||""),
+    density,
+    isLiquid,
     ...o,
     k_1g:Math.round((o.k/100)*1000)/1000,
     p_1g:Math.round((o.p/100)*1000)/1000,
     c_1g:Math.round((o.c/100)*1000)/1000,
-    f_1g:Math.round((o.f/100)*1000)/1000
+    f_1g:Math.round((o.f/100)*1000)/1000,
+    k_oz:Math.round((o.k*28.3495/100)*10)/10,
+    k_100ml:Math.round(per100ml*10)/10,
+    k_1ml:Math.round((per100ml/100)*1000)/1000,
+    k_floz:Math.round((per100ml*29.5735/100)*10)/10
   };
 }
 

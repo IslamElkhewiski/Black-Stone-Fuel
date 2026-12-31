@@ -1,5 +1,5 @@
-// US Edition (v31): nationwide US grocery staples, 18 popular US restaurant brands,
-// Brand-First Live Menu Explorer (Gemini + Google Search grounding), zero-drift units, and saved combos CRUD.
+// US Edition (v34): nationwide US grocery staples, 18 restaurant brands + 16 coffee/drink/bakery brands,
+// Brand-First Full Categorized Menu Explorer (Gemini + Google Search grounding) with localStorage caching, zero-drift units, and saved combos CRUD.
 const US_CHAINS=[
   "McDonald's","Taco Bell","Jack in the Box","Dave's Hot Chicken","In-N-Out",
   "Chick-fil-A","Chipotle","KFC","Panda Express","El Pollo Loco",
@@ -7,7 +7,32 @@ const US_CHAINS=[
   "Raising Cane's","Wingstop","Panera Bread"
 ];
 const COMBOS_STORE="bsfuel_combos";
-const brandMenuCache={};
+const REST_MENUS_STORE="bsfuel_rest_menus";
+const DRINK_MENUS_STORE="bsfuel_drink_menus";
+function loadMenuCache(storeKey){
+  try{
+    const o=JSON.parse(localStorage.getItem(storeKey)||"{}");
+    return (o&&typeof o==="object"&&!Array.isArray(o))?o:{};
+  }catch(e){return{}}
+}
+function saveMenuCache(storeKey,cache){
+  try{
+    const entries=Object.entries(cache).sort((a,b)=>(b[1]?.fetched_at||0)-(a[1]?.fetched_at||0)).slice(0,20);
+    localStorage.setItem(storeKey,JSON.stringify(Object.fromEntries(entries)));
+    return true;
+  }catch(e){return false}
+}
+const brandMenuCache=loadMenuCache(REST_MENUS_STORE);
+const DRINK_CHAINS=[
+  "Starbucks","85°C Bakery Cafe","7 Leaves Cafe","Dunkin'",
+  "Dutch Bros","The Coffee Bean & Tea Leaf","Peet's Coffee","Panera Bread",
+  "Krispy Kreme","Smoothie King","Jamba","Kung Fu Tea",
+  "Caribou Coffee","Tim Hortons","Tous les Jours","Five Guys"
+];
+const drinkMenuCache=loadMenuCache(DRINK_MENUS_STORE);
+function getCachedRestMenu(brand){return brandMenuCache[String(brand||"").trim().toLowerCase()]||null}
+function getCachedDrinkMenu(brand){return drinkMenuCache[String(brand||"").trim().toLowerCase()]||null}
+
 
 // Nationwide US grocery & everyday staples (appended cleanly to CAT without duplicates)
 const US_FOODS={
@@ -195,7 +220,7 @@ function parseBrandMenuJson(raw,fallbackChain="Restaurant"){
     items.push({chain,name_en,name_ar,category,kcal,kcal_min,kcal_max,p,c,f,serving_g,serving_note,confidence});
   }
   if(!items.length)throw new Error("EMPTY_MENU");
-  return{chain,items:items.slice(0,25)};
+  return{chain,items:items.slice(0,35)};
 }
 
 // Fetch live menu list for ANY US restaurant brand using Gemini + Google Search grounding
@@ -203,14 +228,14 @@ async function fetchBrandLiveMenu(brandName,forceRefresh=false){
   const chain=String(brandName||"").trim();
   if(!chain)throw new Error("EMPTY_CHAIN");
   const cacheKey=chain.toLowerCase();
-  if(!forceRefresh&&brandMenuCache[cacheKey])return brandMenuCache[cacheKey];
+  if(!forceRefresh&&brandMenuCache[cacheKey])return{...brandMenuCache[cacheKey],from_cache:true};
   if(!isOnline())throw new Error("OFFLINE");
   const key=typeof getGemKey==="function"?getGemKey():"";
   if(!key)throw new Error("NO_KEY");
   const model=typeof getGemModel==="function"?getGemModel():"gemini-2.5-flash";
   const prompt=`Search for the current official US menu nutrition facts for "${chain}".
-Return ONLY a single valid JSON object listing 10 to 16 popular current menu items across categories (Burgers/Sandwiches/Entrees, Chicken/Bowls, Sides, Breakfast, Drinks) with exact keys:
-{"chain":"${chain}","items":[{"name_en":"Item name","name_ar":"Arabic name","category":"Entrees|Sides|Chicken|Bowls|Drinks|Breakfast","kcal":0,"kcal_min":0,"kcal_max":0,"p":0,"c":0,"f":0,"serving_g":220,"serving_note":"Short note on serving/sauces","confidence":"high|medium|low"}]}
+Return ONLY a single valid JSON object listing a FULL categorized menu of 16 to 24 popular current items spanning ALL available categories (Burgers/Entrees, Chicken, Sides/Fries, Breakfast, Salads, Desserts, Drinks, Sauces) with exact keys:
+{"chain":"${chain}","items":[{"name_en":"Item name","name_ar":"Arabic name","category":"Burgers/Entrees|Chicken|Sides/Fries|Breakfast|Salads|Desserts|Drinks|Sauces","kcal":0,"kcal_min":0,"kcal_max":0,"p":0,"c":0,"f":0,"serving_g":220,"serving_note":"Short note on serving/sauces","confidence":"high|medium|low"}]}
 Use published official US calorie/macro values per single item/serving. No markdown fences, no extra prose.`;
 
   const callApi=async(withGrounding)=>{
@@ -266,5 +291,68 @@ Use published official US calorie/macro values per single item/serving. No markd
       :T("تقدير ذكاء اصطناعي — بحث الويب غير متاح لهذا المفتاح","AI estimate — live web search unavailable on this key")
   };
   brandMenuCache[cacheKey]=result;
-  return result;
+  saveMenuCache(REST_MENUS_STORE,brandMenuCache);
+  return{...result,from_cache:false};
+}
+
+// Brand-First Live Drinks & Bakery Menu Explorer (Gemini + Google Search grounding)
+async function fetchDrinkBrandLiveMenu(brandName,forceRefresh=false){
+  const brand=String(brandName||"").trim();
+  if(!brand)throw new Error("EMPTY_BRAND");
+  const cacheKey=brand.toLowerCase();
+  if(!forceRefresh&&drinkMenuCache[cacheKey])return{...drinkMenuCache[cacheKey],from_cache:true};
+  if(typeof navigator!=="undefined"&&navigator.onLine===false)throw new Error("OFFLINE");
+  const key=typeof getGemKey==="function"?getGemKey():"";
+  if(!key)throw new Error("NO_KEY");
+  const model=typeof getGemModel==="function"?getGemModel():"gemini-2.5-flash";
+  const endpoint=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
+  const prompt=`Find the current official menu nutrition for "${brand}" in the United States, covering a FULL categorized menu across ALL available categories: Hot Coffee, Iced Coffee/Cold Brew, Espresso/Lattes, Refreshers, Tea & Boba, Smoothies, Cakes & Pastries, Bakery, Breakfast/Food. Return ONLY a strict JSON object with this exact shape (no markdown fences, no commentary):
+{"chain":"${brand}","items":[{"name_en":"...","name_ar":"...","category":"Hot Coffee|Iced Coffee/Cold Brew|Espresso/Lattes|Refreshers|Tea & Boba|Smoothies|Cakes & Pastries|Bakery|Breakfast/Food","kcal":0,"kcal_min":0,"kcal_max":0,"p":0,"c":0,"f":0,"serving_g":240,"serving_note":"e.g. Grande 16oz Iced / Tall / Venti / Slice / Piece","confidence":"high|medium|low"}]}
+Include 16 to 24 popular items with realistic official US nutrition figures and sizes/servings (Tall/Grande/Venti, iced/hot, slice/piece where applicable).`;
+
+  const callApi=async(useSearch)=>{
+    const ctrl=new AbortController();
+    const timer=setTimeout(()=>ctrl.abort(),25000);
+    try{
+      const body={contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0.2}};
+      if(useSearch)body.tools=[{google_search:{}}];
+      const res=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:ctrl.signal});
+      const data=await res.json().catch(()=>({}));
+      if(!res.ok){
+        const errMsg=(data&&data.error&&data.error.message)||`HTTP_${res.status}`;
+        const err=new Error(errMsg);
+        err.status=res.status;
+        throw err;
+      }
+      return data;
+    }finally{clearTimeout(timer);}
+  };
+
+  let data,grounded=false;
+  try{
+    data=await callApi(true);
+    grounded=true;
+  }catch(e){
+    const m=String(e&&e.message||"").toLowerCase();
+    if(e&&(e.name==="AbortError"||m==="offline"||e.status===401||e.status===403||m.includes("api key")||m.includes("quota")))throw e;
+    data=await callApi(false);
+    grounded=false;
+  }
+
+  const parts=data?.candidates?.[0]?.content?.parts||[];
+  const txt=parts.map(p=>p.text||"").join("\n").trim();
+  const parsed=parseBrandMenuJson(txt,brand);
+  if(!parsed||!parsed.items.length)throw new Error("PARSE_EMPTY");
+  const sources=grounded?extractGroundingSources(data):[];
+  const result={
+    chain:parsed.chain||brand,
+    items:parsed.items,
+    grounded,
+    sources,
+    source_note:grounded?(typeof T==="function"?T("منيو لايف عبر Gemini + بحث جوجل","Live menu via Gemini + Google Search"):"Live menu via Gemini + Google Search"):(typeof T==="function"?T("تقدير ذكاء اصطناعي — البحث الحي غير متاح على هذا المفتاح","AI estimate — live web search unavailable on this key"):"AI estimate — live web search unavailable on this key"),
+    fetched_at:Date.now()
+  };
+  drinkMenuCache[cacheKey]=result;
+  saveMenuCache(DRINK_MENUS_STORE,drinkMenuCache);
+  return{...result,from_cache:false};
 }
