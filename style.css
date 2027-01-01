@@ -365,3 +365,16 @@ footer,#siteFooter{
   border-radius:12px;
   font-weight:800;
 }
+
+/* Collapsible lists */
+.fold{margin:10px 0;border:1px solid rgba(217,169,65,.28);border-radius:18px;background:linear-gradient(160deg,#1a1c20,#0e0f11);overflow:hidden}
+.fold>summary{display:flex;align-items:center;gap:10px;min-height:58px;padding:0 16px;cursor:pointer;list-style:none;font-weight:800}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary>span{flex:1;text-align:start}
+.fold>summary>b{color:#f0c869;white-space:nowrap}
+.fold>summary>:not(span):not(b):not(i){width:38px!important;height:38px!important;min-width:38px;flex:none;margin:0!important;padding:0!important;display:grid;place-items:center}
+.fold>summary svg{width:18px!important;height:18px!important}
+.fold>summary>i{width:9px;height:9px;border-right:2px solid #d9a941;border-bottom:2px solid #d9a941;transform:rotate(45deg);transition:transform .2s}
+.fold[open]>summary>i{transform:rotate(225deg)}
+.fold-body{padding:4px 14px 14px;border-top:1px solid rgba(255,255,255,.07)}
+.fold>summary>span.badge{flex:0 0 38px;width:38px!important;height:38px!important;margin:0!important;display:grid;place-items:center}
