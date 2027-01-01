@@ -3,12 +3,15 @@
 - **Gemini Photo Scan Overhaul (`photo.js`, `us-menus.js`, `app.js`):** multi-model fallback (`404`/`429`/`5xx`/`400`), `maxOutputTokens: 2048` + `thinkingConfig`, white backdrop & progressive compression, HEIC/native MIME fallback, multi-item array/plate JSON parsing, request cancellation for consecutive scans, and input reset for re-picking the same photo.
 - **Header Logo Fix:** Restored intact `img[0]` WebP logo (`16ffb0d674318879`).
 
-# Black Stone Fuel (0.1.5 — Nationwide US Edition)
+# Black Stone Fuel (0.1.6 — Nationwide US Edition)
 
 English / Arabic calorie tracker PWA — **default English (`LTR`)** with instant Arabic (`RTL`) toggle, zero backend, and **all personal data stored locally on your device**.
 
 ## Rule for AI assistants / قاعدة لأي موديل
 Read `AI_INSTRUCTIONS.md` before editing.
+
+## What's New in 0.1.6
+- New colorful infographic day report PDF (report.js).
 
 ## What's New in 0.1.5
 - Snap nutrition label button on estimated photo results.
