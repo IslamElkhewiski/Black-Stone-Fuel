@@ -148,3 +148,151 @@ html[lang=ar] .tile,html[lang=ar] .tl b,html[lang=ar] .tl small,html[lang=ar] .c
 
 .irow{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px 44px;gap:6px;align-items:center;border-top:1px solid var(--line);padding:8px 0;text-align:start}.irow small{display:block;opacity:.75}.irow button{width:44px;min-width:0;padding:0;margin:0}.irow .del{border-color:#ef5b5b}
 dialog.ask{border:1px solid var(--line);border-radius:18px;background:#141518;color:#fff;width:min(360px,88vw);text-align:center;padding:18px}dialog.ask::backdrop{background:rgba(0,0,0,.65)}
+
+/* v0.1.3: balanced icon/button/tile label wrapping & responsive sizing (360px-430px, AR/EN) */
+.tile,.nav .tile{
+  justify-content:center;
+  align-items:center;
+  text-align:center;
+  font-size:clamp(0.76rem,3.3vw,0.92rem);
+  line-height:1.28;
+  padding:11px 8px 10px;
+  min-height:96px;
+  gap:6px;
+  text-wrap:balance;
+  overflow-wrap:break-word;
+  word-break:normal;
+  hyphens:auto;
+}
+.tile span,.nav .tile span{
+  display:block;
+  max-width:100%;
+  text-align:center;
+  text-wrap:balance;
+  overflow-wrap:break-word;
+}
+.tl{
+  justify-content:center;
+  text-align:center;
+  padding:11px 8px 10px;
+  gap:5px;
+  text-wrap:balance;
+}
+.tl b,.tl small{
+  font-size:clamp(0.75rem,3.1vw,0.9rem);
+  line-height:1.28;
+  text-wrap:balance;
+  overflow-wrap:break-word;
+}
+.chip,.cambtn{
+  font-size:clamp(0.8rem,3.3vw,0.94rem);
+  line-height:1.3;
+  padding:8px 13px;
+  min-height:42px;
+  text-align:center;
+  text-wrap:balance;
+  overflow-wrap:break-word;
+}
+.go{
+  font-size:clamp(0.92rem,3.8vw,1.1rem);
+  line-height:1.28;
+  padding:12px 16px;
+  min-height:48px;
+  text-align:center;
+  text-wrap:balance;
+  overflow-wrap:break-word;
+}
+.menu-item{
+  font-size:clamp(0.86rem,3.5vw,0.98rem);
+  line-height:1.34;
+  text-wrap:balance;
+}
+html[lang=ar] .tile,html[lang=ar] .nav .tile{
+  font-size:clamp(0.78rem,3.4vw,0.94rem);
+  line-height:1.38;
+  letter-spacing:0;
+}
+html[lang=ar] .chip,html[lang=ar] .cambtn,html[lang=ar] .go,html[lang=ar] .menu-item{
+  line-height:1.4;
+  letter-spacing:0;
+}
+@media (max-width:390px){
+  .tile,.nav .tile{padding:10px 6px 9px;min-height:90px;gap:5px}
+  .chip,.cambtn{padding:7px 11px;min-height:40px}
+}
+
+/* v0.1.3 UX simplification: curved dropdowns, calm live-calorie cards & 2-button photo entry */
+details.ux-drop{
+  margin:10px 0;
+  border-radius:18px;
+  border:1px solid rgba(217,169,65,.28);
+  background:linear-gradient(165deg,#171a1f,#101216);
+  box-shadow:0 6px 18px rgba(0,0,0,.28);
+  overflow:hidden;
+}
+details.ux-drop>summary{
+  list-style:none;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:12px 16px;
+  font-weight:700;
+  font-size:clamp(0.86rem,3.5vw,0.96rem);
+  color:#f5ebd4;
+  user-select:none;
+}
+details.ux-drop>summary::-webkit-details-marker{display:none}
+details.ux-drop>summary::after{
+  content:"▾";
+  color:#d9a941;
+  font-size:1.05rem;
+  transition:transform .2s ease;
+  flex-shrink:0;
+}
+details.ux-drop[open]>summary::after{transform:rotate(180deg)}
+details.ux-drop>.ux-drop-body{
+  padding:4px 12px 14px;
+  border-top:1px solid rgba(255,255,255,.07);
+  display:grid;
+  gap:8px;
+}
+.ux-kcal-hero{
+  margin:10px 0;
+  padding:14px 12px;
+  border-radius:18px;
+  text-align:center;
+  background:radial-gradient(110% 100% at 50% 0%,rgba(217,169,65,.18),rgba(20,22,26,.95) 70%);
+  border:1px solid rgba(217,169,65,.34);
+}
+.ux-kcal-hero b{
+  display:block;
+  font-size:clamp(1.7rem,7vw,2.2rem);
+  line-height:1.12;
+  color:#ffefba;
+  font-variant-numeric:tabular-nums;
+}
+.ux-kcal-hero small{
+  display:block;
+  margin-top:3px;
+  font-size:0.8rem;
+  color:#c8bca0;
+}
+.ux-photo-duo{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+  margin-top:4px;
+}
+.ux-photo-duo .cambtn{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  min-height:46px;
+  border-radius:16px;
+  margin:0;
+  text-align:center;
+  font-weight:700;
+}

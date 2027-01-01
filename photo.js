@@ -8,7 +8,8 @@ const GEM_VERIFIED_STORE="bsfuel_gemini_verified";
 const GEM_MODELS=["gemini-3.8-flash","gemini-3.5-flash-lite"];
 const GEM_DEFAULT_MODEL="gemini-3.8-flash";
 const GEM_TIMEOUT_MS=45000;
-let aiModel=null,aiBusy=false,gemBusy=false;
+const GEM_MAX_B64=2800000;
+let aiModel=null,aiBusy=false,gemBusy=false,gemAbortCtrl=null,gemScanSeq=0;
 
 function getGemKey(){try{return(localStorage.getItem(GEM_KEY_STORE)||"").trim()}catch(e){return""}}
 function setGemKey(v){try{const k=(v||"").trim();if(k)localStorage.setItem(GEM_KEY_STORE,k);else{localStorage.removeItem(GEM_KEY_STORE);localStorage.removeItem(GEM_VERIFIED_STORE)}return true}catch(e){return false}}
@@ -19,14 +20,39 @@ function setGemAuto(on){try{localStorage.setItem(GEM_AUTO_STORE,on?"1":"0");retu
 function isGemVerified(){try{return localStorage.getItem(GEM_VERIFIED_STORE)==="1"&&!!getGemKey()}catch(e){return false}}
 function setGemVerified(ok){try{if(ok)localStorage.setItem(GEM_VERIFIED_STORE,"1");else localStorage.removeItem(GEM_VERIFIED_STORE);return true}catch(e){return false}}
 
-// One place for every Gemini call: key in a header; if a model is retired (404), try the next one
+// Unified Gemini REST caller: sends key in header, falls back across models on 404/429/500/503,
+// and retries once without thinkingConfig or search tools if rejected with 400.
 async function gemFetch(key,model,body,signal){
-  let res;
-  for(const m of [model,...GEM_MODELS.filter(x=>x!==model)]){
-    res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},signal,body:JSON.stringify(body)});
-    if(res.status!==404)break;
+  const list=[model,...GEM_MODELS.filter(x=>x!==model)];
+  let lastRes=null,lastErr=null;
+  const clone=obj=>JSON.parse(JSON.stringify(obj||{}));
+  for(const m of list){
+    let reqBody=clone(body);
+    try{
+      let res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},signal,body:JSON.stringify(reqBody)});
+      lastRes=res;
+      if(res.ok)return res;
+      // Retry without optional thinkingConfig / tools on HTTP 400
+      if(res.status===400&&(reqBody.tools||reqBody.generationConfig?.thinkingConfig)){
+        const retry=clone(reqBody);
+        delete retry.tools;
+        if(retry.generationConfig)delete retry.generationConfig.thinkingConfig;
+        res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},signal,body:JSON.stringify(retry)});
+        lastRes=res;
+        if(res.ok)return res;
+      }
+      // Auth errors (401/403) won't succeed on another model
+      if(res.status===401||res.status===403)return res;
+      // Fall back to next model on 404, 429, 500, 502, 503, 504
+      if([404,429,500,502,503,504].includes(res.status))continue;
+      return res;
+    }catch(e){
+      if(e&&e.name==="AbortError")throw e;
+      lastErr=e;
+    }
   }
-  return res;
+  if(lastRes)return lastRes;
+  throw lastErr||new Error("NETWORK_ERROR");
 }
 const gemText=d=>(d?.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||"").join("");
 
@@ -39,7 +65,7 @@ async function verifyGemKey(key,model){
   const ctrl=new AbortController();
   const timer=setTimeout(()=>ctrl.abort(),15000);
   try{
-    const res=await gemFetch(k,m,{contents:[{parts:[{text:"Reply with OK"}]}]},ctrl.signal);
+    const res=await gemFetch(k,m,{contents:[{parts:[{text:"Reply with OK"}]}],generationConfig:{maxOutputTokens:16}},ctrl.signal);
     if(!res.ok){
       const errTxt=await res.text().catch(()=>"");
       throw new Error(`HTTP_${res.status}:${errTxt.slice(0,120)}`);
@@ -53,60 +79,144 @@ async function verifyGemKey(key,model){
   }
 }
 
-// Compress image client-side before sending to Gemini (max 1024px JPEG ~0.75)
-async function compressForGemini(file,maxDim=1024,quality=0.75){
-  const url=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(file)});
-  const im=new Image();im.src=url;await im.decode();
-  const scale=Math.min(1,maxDim/Math.max(im.width||1,im.height||1));
-  const c=document.createElement("canvas");
-  c.width=Math.max(1,Math.round(im.width*scale));
-  c.height=Math.max(1,Math.round(im.height*scale));
-  c.getContext("2d").drawImage(im,0,0,c.width,c.height);
-  const dataUrl=c.toDataURL("image/jpeg",quality);
-  const comma=dataUrl.indexOf(",");
-  return{base64:comma>=0?dataUrl.slice(comma+1):dataUrl,mimeType:"image/jpeg",dataUrl,width:c.width,height:c.height};
+const isHeicFile=file=>{
+  const t=String(file?.type||"").toLowerCase(),n=String(file?.name||"").toLowerCase();
+  return t.includes("heic")||t.includes("heif")||/\.(heic|heif)$/i.test(n);
+};
+const GEM_NATIVE_MIMES=["image/jpeg","image/png","image/webp","image/gif"];
+function readFileAsDataUrl(file){
+  return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result||""));r.onerror=()=>no(new Error("UNSUPPORTED_IMAGE"));r.readAsDataURL(file)});
+}
+function stripDataUrl(dataUrl){
+  const comma=String(dataUrl||"").indexOf(",");
+  return comma>=0?dataUrl.slice(comma+1):String(dataUrl||"");
 }
 
-// Strict JSON parser for Gemini nutrition responses
-function parseGeminiNutrition(raw){
-  if(typeof raw!=="string"||!raw.trim())throw new Error("EMPTY_JSON");
-  let txt=raw.trim();
+// Smart client-side image compression before sending to Gemini:
+// handles JPEG/PNG/WebP/GIF (+ white backdrop for transparent PNGs), progressive size cap,
+// raw fallback for native MIME types if canvas decode fails, and clear error for undecodable HEIC.
+async function compressForGemini(file,maxDim=1024,quality=0.78){
+  if(!file)throw new Error("UNSUPPORTED_IMAGE");
+  const rawMime=String(file.type||"").toLowerCase().replace("image/jpg","image/jpeg");
+  const url=await readFileAsDataUrl(file);
+  try{
+    const im=new Image();
+    im.src=url;
+    await im.decode();
+    const tries=[[maxDim,quality],[800,0.68],[640,0.58]];
+    let out=null;
+    for(const [dim,q] of tries){
+      const scale=Math.min(1,dim/Math.max(im.width||1,im.height||1));
+      const c=document.createElement("canvas");
+      c.width=Math.max(1,Math.round((im.width||1)*scale));
+      c.height=Math.max(1,Math.round((im.height||1)*scale));
+      const ctx=c.getContext("2d");
+      // Fill white so transparent PNG/WebP labels never turn solid black
+      ctx.fillStyle="#ffffff";
+      ctx.fillRect(0,0,c.width,c.height);
+      ctx.drawImage(im,0,0,c.width,c.height);
+      const dataUrl=c.toDataURL("image/jpeg",q);
+      const base64=stripDataUrl(dataUrl);
+      out={base64,mimeType:"image/jpeg",dataUrl,width:c.width,height:c.height};
+      if(base64.length<=GEM_MAX_B64)break;
+    }
+    return out;
+  }catch(decodeErr){
+    if(isHeicFile(file))throw new Error("HEIC_UNSUPPORTED");
+    const base64=stripDataUrl(url);
+    if(GEM_NATIVE_MIMES.includes(rawMime)&&base64&&base64.length<=GEM_MAX_B64*1.35){
+      return{base64,mimeType:rawMime,dataUrl:url,width:0,height:0};
+    }
+    throw new Error("UNSUPPORTED_IMAGE");
+  }
+}
+
+function cleanJsonCandidate(raw){
+  let txt=String(raw||"").trim();
   const fence=txt.match(/```(?:json)?\s*([\s\S]*?)```/i);
   if(fence)txt=fence[1].trim();
-  const first=txt.indexOf("{"),last=txt.lastIndexOf("}");
-  if(first>=0&&last>first)txt=txt.slice(first,last+1);
-  const obj=JSON.parse(txt);
-  if(!obj||typeof obj!=="object")throw new Error("INVALID_JSON");
-  const clampNum=(v,max)=>{const x=Number(v);if(!Number.isFinite(x)||x<0)return 0;return Math.round(Math.min(x,max)*10)/10};
-  const name_en=String(obj.name_en||obj.name||obj.name_ar||"Scanned food").trim().slice(0,120);
-  const name_ar=String(obj.name_ar||obj.name||name_en).trim().slice(0,120);
-  const unitRaw=String(obj.unit_type||"serving").toLowerCase();
-  const unit_type=["package","bag","serving","piece","bottle","meal"].includes(unitRaw)?unitRaw:"serving";
-  const serving_g=clampNum(obj.serving_g||obj.servingGrams||100,5000)||100;
-  const servings_per_package=Math.max(0.5,clampNum(obj.servings_per_package||1,100)||1);
-  const package_g=clampNum(obj.package_g||(serving_g*servings_per_package),10000)||serving_g;
-  let kcal_100g=clampNum(obj.kcal_100g??obj.calories_100g??obj.kcal,902);
-  const p_100g=clampNum(obj.p_100g??obj.protein_100g??obj.protein,100);
-  const c_100g=clampNum(obj.c_100g??obj.carbs_100g??obj.carbs,100);
-  const f_100g=clampNum(obj.f_100g??obj.fat_100g??obj.fat,100);
-  const kcal_per_serving=clampNum(obj.kcal_per_serving??Math.round(kcal_100g*serving_g/100),5000);
-  const kcal_per_package=clampNum(obj.kcal_per_package??Math.round(kcal_100g*package_g/100),10000);
-  if(!kcal_100g&&kcal_per_serving&&serving_g>0)kcal_100g=clampNum(kcal_per_serving*100/serving_g,902);
-  const note=String(obj.note||"").trim().slice(0,180);
-  const confRaw=String(obj.confidence||"medium").toLowerCase();
-  const confidence=["high","medium","low"].includes(confRaw)?confRaw:"medium";
-  if(!kcal_100g&&!p_100g&&!c_100g&&!f_100g&&!kcal_per_serving&&!kcal_per_package)throw new Error("EMPTY_NUTRITION");
-  return{name_en,name_ar,unit_type,serving_g,servings_per_package,package_g,kcal_100g,p_100g,c_100g,f_100g,kcal_per_serving,kcal_per_package,confidence,note};
+  const firstObj=txt.indexOf("{"),firstArr=txt.indexOf("[");
+  if(firstArr>=0&&(firstObj<0||firstArr<firstObj)){
+    const lastArr=txt.lastIndexOf("]");
+    if(lastArr>firstArr)txt=txt.slice(firstArr,lastArr+1);
+  }else if(firstObj>=0){
+    const lastObj=txt.lastIndexOf("}");
+    if(lastObj>firstObj)txt=txt.slice(firstObj,lastObj+1);
+  }
+  // Strip trailing commas before } or ]
+  return txt.replace(/,\s*([}\]])/g,"$1");
+}
+
+// Strict JSON parser for Gemini nutrition responses: supports single object,
+// multi-item arrays [{...}], or {items:[...]} (e.g. mixed plates & menu photos).
+function parseGeminiNutrition(raw){
+  if(typeof raw!=="string"||!raw.trim())throw new Error("EMPTY_JSON");
+  const parsed=JSON.parse(cleanJsonCandidate(raw));
+  if(!parsed||typeof parsed!=="object")throw new Error("INVALID_JSON");
+  const clampNum=(v,max)=>{const x=Number(String(v??"").replace(/[^\d.-]/g,""));if(!Number.isFinite(x)||x<0)return 0;return Math.round(Math.min(x,max)*10)/10};
+  const normOne=(o)=>{
+    if(!o||typeof o!=="object")return null;
+    const name_en=String(o.name_en||o.name||o.food||o.item||o.name_ar||"Scanned food").trim().slice(0,120);
+    const name_ar=String(o.name_ar||o.name||o.food||o.item||name_en).trim().slice(0,120);
+    const unitRaw=String(o.unit_type||"serving").toLowerCase();
+    const unit_type=["package","bag","serving","piece","bottle","meal"].includes(unitRaw)?unitRaw:"serving";
+    const serving_g=clampNum(o.serving_g||o.servingGrams||o.serving_size_g||o.grams||100,5000)||100;
+    const servings_per_package=Math.max(0.5,clampNum(o.servings_per_package||1,100)||1);
+    const package_g=clampNum(o.package_g||(serving_g*servings_per_package),10000)||serving_g;
+    let kcal_100g=clampNum(o.kcal_100g??o.calories_100g??o.kcal??o.calories,902);
+    const p_100g=clampNum(o.p_100g??o.protein_100g??o.protein??o.proteins,100);
+    const c_100g=clampNum(o.c_100g??o.carbs_100g??o.carbs??o.carbohydrates,100);
+    const f_100g=clampNum(o.f_100g??o.fat_100g??o.fat??o.fats,100);
+    const kcal_per_serving=clampNum(o.kcal_per_serving??Math.round(kcal_100g*serving_g/100),5000);
+    const kcal_per_package=clampNum(o.kcal_per_package??Math.round(kcal_100g*package_g/100),10000);
+    if(!kcal_100g&&kcal_per_serving&&serving_g>0)kcal_100g=clampNum(kcal_per_serving*100/serving_g,902);
+    const note=String(o.note||"").trim().slice(0,180);
+    const confRaw=String(o.confidence||"medium").toLowerCase();
+    const confidence=["high","medium","low"].includes(confRaw)?confRaw:"medium";
+    if(!kcal_100g&&!p_100g&&!c_100g&&!f_100g&&!kcal_per_serving&&!kcal_per_package)return null;
+    return{name_en,name_ar,unit_type,serving_g,servings_per_package,package_g,kcal_100g,p_100g,c_100g,f_100g,kcal_per_serving,kcal_per_package,confidence,note};
+  };
+  const arr=Array.isArray(parsed)?parsed:(Array.isArray(parsed.items)?parsed.items:null);
+  if(arr){
+    const valid=arr.map(normOne).filter(Boolean);
+    if(!valid.length)throw new Error("EMPTY_NUTRITION");
+    if(valid.length===1)return valid[0];
+    // Combine multi-item plate into one clean meal total with item breakdown note
+    const totG=Math.round(valid.reduce((a,x)=>a+x.serving_g,0)*10)/10;
+    const totK=valid.reduce((a,x)=>a+x.kcal_100g*x.serving_g/100,0);
+    const totP=valid.reduce((a,x)=>a+x.p_100g*x.serving_g/100,0);
+    const totC=valid.reduce((a,x)=>a+x.c_100g*x.serving_g/100,0);
+    const totF=valid.reduce((a,x)=>a+x.f_100g*x.serving_g/100,0);
+    const sc=totG>0?100/totG:1;
+    const name_en=valid.map(x=>x.name_en).slice(0,4).join(" + ").slice(0,120);
+    const name_ar=valid.map(x=>x.name_ar).slice(0,4).join(" + ").slice(0,120);
+    const note=valid.map(x=>`${x.name_en} (${Math.round(x.serving_g)}g · ${Math.round(x.kcal_100g*x.serving_g/100)} kcal)`).join(", ").slice(0,180);
+    return{
+      name_en,name_ar,unit_type:"meal",serving_g:totG,servings_per_package:1,package_g:totG,
+      kcal_100g:clampNum(totK*sc,902),p_100g:clampNum(totP*sc,100),c_100g:clampNum(totC*sc,100),f_100g:clampNum(totF*sc,100),
+      kcal_per_serving:Math.round(totK),kcal_per_package:Math.round(totK),
+      confidence:valid.every(x=>x.confidence==="high")?"high":"medium",note
+    };
+  }
+  const single=normOne(parsed);
+  if(!single)throw new Error("EMPTY_NUTRITION");
+  return single;
 }
 
 // Zero-drift portion weight calculation for photo review card
-function computePhotoPortionGrams(gr,choice,mult=1){
-  const m=Math.max(0.1,Number(mult)||1);
+function computePhotoPortionGrams(gr,choice,mult=1,density=1){
+  const m=Math.max(0.05,Number(mult)||1);
+  const d=Number(density)||Number(gr?.density)||1;
   const srv=Math.max(1,Number(gr?.serving_g)||100);
   const pkg=Math.max(srv,Number(gr?.package_g)||srv);
   if(choice==="package")return Math.round(pkg*m*10)/10;
   if(choice==="half_bag")return Math.round((pkg/2)*m*10)/10;
   if(choice==="oz")return Math.round(28.3495*m*10)/10;
+  if(choice==="ml")return Math.round(d*m*10)/10;
+  if(choice==="floz")return Math.round(29.5735*d*m*10)/10;
+  if(choice==="tsp")return Math.round(5*d*m*10)/10;
+  if(choice==="tbsp")return Math.round(15*d*m*10)/10;
+  if(choice==="cup")return Math.round(240*d*m*10)/10;
   if(choice==="g")return Math.round(1*m*10)/10;
   return Math.round(srv*m*10)/10; // serving or piece
 }
@@ -115,70 +225,105 @@ function geminiErrorMsg(err){
   const msg=String(err&&err.message||err||"");
   if(msg==="OFFLINE")return T("إنت أوفلاين. جرّب الباركود أو الإدخال اليدوي.","You are offline. Try barcode scan or manual entry.");
   if(msg==="NO_KEY")return T("مفيش مفتاح Gemini محفوظ. أضفه من الإعدادات أو استخدم البحث المجاني.","No Gemini key saved. Add it in settings or use free search.");
+  if(msg==="HEIC_UNSUPPORTED")return T("المتصفح مش قادر يقرأ صورة HEIC دي. حوّلها لـ JPEG أو صوّرها من داخل التطبيق.","This browser cannot decode HEIC photos. Convert to JPEG or snap inside the app.");
+  if(msg==="UNSUPPORTED_IMAGE")return T("صيغة الصورة مش مدعومة أو ملف الصورة تالف. جرّب صورة تانية (JPEG / PNG / WebP).","Unsupported or corrupted image file. Try another photo (JPEG / PNG / WebP).");
+  if(msg==="EMPTY_NUTRITION"||msg==="EMPTY_JSON"||msg==="INVALID_JSON")return T("Gemini ما لقاش قيم غذائية واضحة في الصورة. قرّب الكاميرا من المنتج أو العلبة أو اكتب الاسم يدويًا.","Gemini couldn't read clear nutrition values from this photo. Move closer or type the name manually.");
   if(msg==="TIMEOUT"||err?.name==="AbortError")return T("الطلب خد وقت طويل. جرّب تاني أو أدخل البيانات يدويًا.","Request timed out. Retry or enter values manually.");
   if(/HTTP_404/.test(msg))return T("موديل Gemini ده مش متاح. حدّث التطبيق أو غيّر الموديل.","This Gemini model is unavailable. Update the app or change the model.");
   if(/HTTP_40[13]|API_KEY_INVALID|API key not valid|PERMISSION_DENIED/i.test(msg))return T("مفتاح Gemini غير صالح أو مالوش صلاحية. راجعه في الإعدادات.","Gemini API key is invalid or unauthorized. Check it in settings.");
   if(/429|RESOURCE_EXHAUSTED|quota/i.test(msg))return T("عدّيت حد الاستخدام (Quota). استنى شوية أو استخدم البحث المجاني.","Quota/rate limit reached. Wait a moment or use free search.");
+  if(/HTTP_50[0234]/.test(msg))return T("سيرفر Gemini مشغول دلوقتي. جرّب كمان لحظة.","Gemini servers are busy right now. Please try again shortly.");
   return T("ما قدرتش أحلل الصورة عبر Gemini. جرّب البحث أو الإدخال اليدوي.","Could not analyze photo with Gemini. Try search or manual entry.");
 }
 
-async function analyzeWithGemini(file){
+async function analyzeWithGemini(file,opts={}){
   if(!isOnline())throw new Error("OFFLINE");
   const key=getGemKey();
   if(!key)throw new Error("NO_KEY");
   const model=getGemModel();
-  const img=await compressForGemini(file,1024,0.75);
-  const prompt=`Analyze this food, packaged product, bottle, or nutrition label photo. Return ONLY a single valid JSON object with these exact keys (include per-100g values AND container/serving details):
-{"name_en":"English name","name_ar":"Arabic name","unit_type":"package|bag|serving|piece|bottle|meal","serving_g":100,"servings_per_package":1,"package_g":100,"kcal_100g":0,"p_100g":0,"c_100g":0,"f_100g":0,"kcal_per_serving":0,"kcal_per_package":0,"confidence":"high|medium|low","note":"Short note about package size or label"}
-If a nutrition label is visible, read exact published values. No markdown fences, no extra prose.`;
+  const img=await compressForGemini(file,1024,0.78);
+  const prompt=`Analyze this food, multi-item meal plate, drink cup, packaged product, bottle, menu item, or nutrition label photo. Return ONLY a single valid JSON object (if multiple distinct foods are visible on a plate, combine their totals or return an "items" array of objects with the same keys):
+{"name_en":"English name","name_ar":"Arabic name","unit_type":"package|bag|serving|piece|bottle|meal","serving_g":100,"servings_per_package":1,"package_g":100,"kcal_100g":0,"p_100g":0,"c_100g":0,"f_100g":0,"kcal_per_serving":0,"kcal_per_package":0,"confidence":"high|medium|low","note":"Short note about visible foods, package size, or label"}
+If a nutrition facts label is visible, read exact published values. No markdown fences, no extra prose.`;
+  const extSig=opts.signal;
   const ctrl=new AbortController();
+  const onExtAbort=()=>ctrl.abort();
+  if(extSig){
+    if(extSig.aborted)throw new Error("TIMEOUT");
+    extSig.addEventListener("abort",onExtAbort,{once:true});
+  }
   const timer=setTimeout(()=>ctrl.abort(),GEM_TIMEOUT_MS);
-  try{
-    const res=await gemFetch(key,model,{contents:[{parts:[{text:prompt},{inline_data:{mime_type:img.mimeType,data:img.base64}}]}],generationConfig:{responseMimeType:"application/json"}},ctrl.signal);
+  const callOnce=async(useSearch)=>{
+    const body={
+      contents:[{parts:[{text:prompt},{inlineData:{mimeType:img.mimeType,data:img.base64}}]}],
+      generationConfig:{maxOutputTokens:2048,thinkingConfig:{thinkingLevel:"low"}}
+    };
+    if(useSearch)body.tools=[{google_search:{}}];
+    else body.generationConfig.responseMimeType="application/json";
+    const res=await gemFetch(key,model,body,ctrl.signal);
     if(!res.ok){
       const errTxt=await res.text().catch(()=>"");
-      throw new Error(`HTTP_${res.status}:${errTxt.slice(0,120)}`);
+      throw new Error(`HTTP_${res.status}:${errTxt.slice(0,140)}`);
     }
     const data=await res.json();
     const text=gemText(data);
     const parsed=parseGeminiNutrition(text);
     return{...parsed,thumb:img.dataUrl};
+  };
+  try{
+    if(opts.web){
+      try{return await callOnce(true)}
+      catch(e){
+        if(e&&e.name==="AbortError"||/HTTP_40[13]|API_KEY_INVALID|NO_KEY|OFFLINE/i.test(String(e?.message||e)))throw e;
+        // Free-Tier or grounding failure: retry cleanly without search tools
+        return await callOnce(false);
+      }
+    }
+    return await callOnce(false);
   }catch(e){
     if(e&&e.name==="AbortError")throw new Error("TIMEOUT");
     throw e;
   }finally{
     clearTimeout(timer);
+    if(extSig)extSig.removeEventListener("abort",onExtAbort);
   }
 }
 
 async function runGeminiOnFallback(){
   const d=D,file=d&&d.fbFile;
-  if(!file||gemBusy)return;
+  if(!file)return;
   if(!getGemKey()){
     offErr=geminiErrorMsg({message:"NO_KEY"});
     render();
     return;
   }
+  // Cancel any stale in-flight scan so consecutive photos are never dropped
+  if(gemAbortCtrl){try{gemAbortCtrl.abort()}catch(e){}}
+  const ctrl=new AbortController();
+  gemAbortCtrl=ctrl;
+  const mySeq=++gemScanSeq;
   gemBusy=true;
   offErr="";
   offStatus=T("بضغط الصورة وأحللها بـ Gemini…","Compressing & analyzing with Gemini…");
-  if(D===d&&d.stage==="photo_fallback")render();
+  if(D===d)render();
   try{
-    const result=await analyzeWithGemini(file);
-    if(D!==d)return;
+    const result=await analyzeWithGemini(file,{signal:ctrl.signal});
+    if(mySeq!==gemScanSeq||D!==d)return;
     D.gemRes=result;
     D.stage="gemini_review";
     offStatus="";offErr="";
     render();
   }catch(e){
+    if(mySeq!==gemScanSeq||D!==d)return;
     console.error(e);
-    if(D===d){
-      offStatus="";
-      offErr=geminiErrorMsg(e);
-      render();
-    }
+    offStatus="";
+    offErr=geminiErrorMsg(e);
+    render();
   }finally{
-    gemBusy=false;
+    if(mySeq===gemScanSeq){
+      gemBusy=false;
+      gemAbortCtrl=null;
+    }
   }
 }
 

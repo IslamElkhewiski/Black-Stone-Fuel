@@ -120,12 +120,24 @@ if(typeof CAT!=="undefined"&&typeof US_FOODS!=="undefined"){
 }
 
 // Zero-drift unit conversion helpers
-const US_UNIT_GRAMS=(u,servingG=100,density=1)=>{
+const ALL_UNITS_LIST=["g","oz","ml","floz","cup","tbsp","tsp","serving","piece","package"];
+const unitLabel=u=>{
+  const map={g:["جرام (g)","g"],oz:["أونصة (oz)","oz"],ml:["مللي (mL)","mL"],floz:["أونصة سائلة (fl oz)","fl oz"],cup:["كوب (cup)","cup"],tbsp:["معلقة كبيرة (tbsp)","tbsp"],tsp:["معلقة صغيرة (tsp)","tsp"],serving:["حصة (serving)","serving"],piece:["قطعة (piece)","piece"],package:["عبوة / كيس (pkg/bag)","pkg / bag"],half_bag:["½ كيس","½ bag"]};
+  const pair=map[u]||[u,u];
+  return typeof T==="function"?T(pair[0],pair[1]):pair[1];
+};
+const US_UNIT_GRAMS=(u,servingG=100,density=1,pkgG=0)=>{
+  const d=Number(density)||1;
   if(u==="g")return 1;
   if(u==="oz")return 28.3495;
-  if(u==="tbsp")return 15*(density||1);
-  if(u==="cup")return 240*(density||1);
-  if(u==="serving")return Math.max(1,Number(servingG)||100);
+  if(u==="ml")return d;
+  if(u==="floz")return 29.5735*d;
+  if(u==="tsp")return 5*d;
+  if(u==="tbsp")return 15*d;
+  if(u==="cup")return 240*d;
+  if(u==="package")return Math.max(1,Number(pkgG)||Number(servingG)||100);
+  if(u==="half_bag")return Math.max(1,(Number(pkgG)||Number(servingG)||100)/2);
+  if(u==="serving"||u==="piece")return Math.max(1,Number(servingG)||100);
   return 1;
 };
 function toBaseGrams(qty,unit,servingG=100,density=1){
@@ -363,52 +375,70 @@ function placeUI(kind){
   if(kind!==quickKind){quickKind=kind;quickR=quickP=quickErr="";quickRes=null}
   const drink=kind==="drink",list=drink?DRINK_CHAINS:US_CHAINS;
   return`${drink?`<button type="button" class="go" data-a="new" data-i="drink">🏠 ${T("مشروبات البيت (قهوة، لبن، شاي…)","Home drinks (coffee, milk, tea…)")}</button>`:""}
-  <div class="ai-box" style="display:grid;gap:8px"><b>1️⃣ ${drink?T("اختار الكافيه","Pick the cafe"):T("اختار المطعم","Pick the restaurant")}</b>
-  <div class="cats">${list.map(c=>btn("place",c,"chip "+(quickR==c?"on":""),c)).join("")}</div>
-  <input id="quickR" value="${esc(quickR)}" placeholder="${T("أو اكتب الاسم هنا","Or type the name here")}">
-  <b>2️⃣ ${T("اكتب المنتج","Type the item")}</b><input id="quickP" value="${esc(quickP)}" placeholder="${drink?T("مثلاً: لاتيه فانيليا وسط","e.g. medium vanilla latte"):T("مثلاً: بيج ماك ميل","e.g. Big Mac meal")}">
+  <div class="ai-box" style="display:grid;gap:8px;border-radius:18px"><b>1️⃣ ${drink?T("المكان (كافيه / مخبز)","Place (cafe / bakery)"):T("المكان (مطعم)","Place (restaurant)")}</b>
+  <input id="quickR" value="${esc(quickR)}" placeholder="${drink?T("اكتب اسم الكافيه…","Type cafe name…"):T("اكتب اسم المطعم…","Type restaurant name…")}">
+  <details class="ux-drop" style="margin:2px 0"><summary>${drink?T("اختار من الكافيهات المشهورة","Popular cafes & bakeries"):T("اختار من المطاعم المشهورة","Popular restaurants")}</summary><div class="ux-drop-body"><div class="cats">${list.map(c=>btn("place",c,"chip "+(quickR==c?"on":""),c)).join("")}</div></div></details>
+  <b>2️⃣ ${T("المنتج أو الصورة","Item name or photo")}</b><input id="quickP" value="${esc(quickP)}" placeholder="${drink?T("مثلاً: لاتيه فانيليا وسط","e.g. medium vanilla latte"):T("مثلاً: بيج ماك ميل","e.g. Big Mac meal")}">
   <button type="button" class="go" data-a="quickGo" ${quickBusy?"disabled":""}>${quickBusy?T("⏳ بدوّر…","⏳ Searching…"):T("🔎 هات المنتج","🔎 Find item")}</button>
-  <label class="chip cambtn">📷 ${T("صوّر المنتج أو ارفع صورته","Take or upload a photo")}<input type="file" id="quickPhoto" accept="image/*" hidden></label></div>
+  <div class="ux-photo-duo">
+    <label class="chip cambtn">📷 ${T("صوّر","Take Photo")}<input type="file" id="quickPhotoCam" accept="image/*" capture="environment" hidden></label>
+    <label class="chip cambtn">🖼️ ${T("ارفع صورة","Upload Photo")}<input type="file" id="quickPhoto" accept="image/*" hidden></label>
+  </div></div>
   <div id="quickOut">${quickErr?`<p class="warn">${esc(quickErr)}</p>${quickDetail?`<p class="muted-note" dir="ltr" style="word-break:break-word">🛠 ${esc(quickDetail)}</p>`:""}<a class="chip" target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent(quickR+" "+quickP+" calories official")}">🌐 ${T("افتح البحث عن المنتج","Search the product online")}</a>`:""}${quickRes?`<div class="ai-box"><b>3️⃣ ${esc(quickRes.chain)} — ${T("اختار","choose")}</b><div class="ai-status ${quickRes.grounded?"ok":""}">${esc(quickRes.source_note)}</div><div class="off-list">${quickRes.items.map((x,i)=>`<button type="button" class="off-item" data-a="quickPick" data-i="${i}"><span><b>${esc(T(x.name_ar,x.name_en))}</b><small>${esc(x.serving_note||"")}</small></span><b>${Math.round(x.kcal)} ${T("سعرة","kcal")}</b></button>`).join("")}</div>${quickRes.sources.slice(0,3).map(s=>`<a href="${esc(s.url||s.uri||"")}" target="_blank" rel="noopener">${esc(s.title||"source")}</a>`).join(" · ")}</div>`:""}</div>`;
 }
-async function findItem(chain,product,file){
+let quickAbortCtrl=null,quickSeq=0;
+async function findItem(chain,product,file,extSignal){
   const key=getGemKey();
+  const model=typeof getGemModel==="function"?getGemModel():"gemini-3.8-flash";
   const parts=[{text:`Today is ${new Date().toISOString().slice(0,10)}. A customer in the US bought ${quickKind==="drink"?"a drink or bakery item":"food"}. Place: "${chain||"read it from the photo"}". Item: "${product||"identify it from the photo"}". The text may be misspelled or in Arabic. Find the item on the current official US menu. Return ONLY JSON {"chain":"","items":[{"name_en":"","name_ar":"","category":"","kcal":0,"p":0,"c":0,"f":0,"serving_g":0,"serving_note":""}]}, best match first, at most 4. Use the restaurant's official website nutrition data when you can find it. If it is also sold as a combo or meal, add each combo option as its own item with TOTAL nutrition and list what is included in serving_note. If nothing matches, return an empty items list.`}];
-  if(file){const img=await compressForGemini(file);parts.push({inline_data:{mime_type:img.mimeType,data:img.base64}})}
-  // Try: live web search, then without it, then the simplest possible request
+  if(file){const img=await compressForGemini(file,1024,0.78);parts.push({inlineData:{mimeType:img.mimeType,data:img.base64}})}
+  // Try: live web search -> estimate JSON -> simplest request
   const ask=async(web,simple)=>{
-    const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),web?45000:25000);
+    const ctrl=new AbortController(),onExt=()=>ctrl.abort();
+    if(extSignal){if(extSignal.aborted)throw new Error("TIMEOUT");extSignal.addEventListener("abort",onExt,{once:true})}
+    const timer=setTimeout(()=>ctrl.abort(),web?45000:25000);
     try{
-      const body={contents:[{parts}]};
-      if(!simple)body.generationConfig={thinkingConfig:{thinkingLevel:"low"}};
+      const body={contents:[{parts}],generationConfig:{maxOutputTokens:2048}};
+      if(!simple)body.generationConfig.thinkingConfig={thinkingLevel:"low"};
       if(web)body.tools=[{google_search:{}}];
-      const res=await gemFetch(key,"gemini-3.5-flash-lite",body,ctrl.signal);
+      else body.generationConfig.responseMimeType="application/json";
+      const res=await gemFetch(key,model,body,ctrl.signal);
       if(!res.ok)throw new Error(`HTTP_${res.status}: ${(await res.text()).replace(/\s+/g," ").slice(0,220)}`);
       const data=await res.json(),text=gemText(data);
       let menu;try{menu=parseBrandMenuJson(text,chain||"Restaurant")}catch(e){throw new Error(`BAD_REPLY: ${data?.candidates?.[0]?.finishReason||""} ${text.slice(0,120)}`)}
       return{...menu,grounded:web,sources:web?extractGroundingSources(data):[],source_note:web?T("من بحث الويب — راجع الحجم","From web search — check the size"):T("تقدير ذكاء اصطناعي — من غير بحث ويب، ممكن يكون قديم","AI estimate — no web search, may be outdated")};
-    }catch(e){throw e.name==="AbortError"?new Error("TIMEOUT"):e}finally{clearTimeout(timer)}
+    }catch(e){throw e.name==="AbortError"?new Error("TIMEOUT"):e}finally{clearTimeout(timer);if(extSignal)extSignal.removeEventListener("abort",onExt)}
   };
   let first;
   for(const [web,simple] of [[true,false],[false,false],[false,true]]){
-    try{return await ask(web,simple)}catch(e){first=first||e;if(/HTTP_40[13]|API key/i.test(e.message))break}
+    try{return await ask(web,simple)}catch(e){first=first||e;if(/HTTP_40[13]|API key|HEIC_UNSUPPORTED|UNSUPPORTED_IMAGE/i.test(e.message))break}
   }
   throw first;
 }
 async function runQuick(file){
-  if(quickBusy)return;
   quickR=($("#quickR")?.value||"").trim();quickP=($("#quickP")?.value||"").trim();
   if(!file&&(!quickR||!quickP))return say(T("اختار المطعم واكتب المنتج.","Pick a place and type the item."));
   if(!getGemKey())return say(T("حط مفتاح Gemini الأول من الإعدادات.","Add your Gemini key in settings first."));
+  if(quickAbortCtrl){try{quickAbortCtrl.abort()}catch(e){}}
+  const ctrl=new AbortController();quickAbortCtrl=ctrl;
+  const mySeq=++quickSeq;
   const kind=quickKind,screen=step;quickBusy=true;quickRes=null;quickErr=quickDetail="";render();
-  try{const m=await findItem(quickR,quickP,file);if(!m.items.length)throw new Error("NONE");if(kind===quickKind){quickRes=m;quickR=m.chain||quickR}}
-  catch(e){quickErr=/NONE|EMPTY/.test(e.message)?T("ما لقيتش المنتج. اكتبه أوضح أو صوّره.","Item not found. Type it more clearly or take a photo."):(/HTTP_40[13]|API key|HTTP_429|HTTP_404|TIMEOUT/.test(e.message)?geminiErrorMsg(e):T("Gemini ما ردّش بشكل صح.","Gemini did not answer correctly."));if(!/NONE/.test(e.message))quickDetail=String(e.message).slice(0,250)}
-  quickBusy=false;
-  if(step===screen){render();$("#quickOut")?.scrollIntoView({block:"center"})}
+  try{
+    const m=await findItem(quickR,quickP,file,ctrl.signal);
+    if(mySeq!==quickSeq)return;
+    if(!m.items.length)throw new Error("NONE");
+    if(kind===quickKind){quickRes=m;quickR=m.chain||quickR}
+  }catch(e){
+    if(mySeq!==quickSeq)return;
+    quickErr=/NONE|EMPTY/.test(e.message)?T("ما لقيتش المنتج. اكتبه أوضح أو صوّره.","Item not found. Type it more clearly or take a photo."):(/HTTP_40[13]|API key|HTTP_429|HTTP_404|HTTP_50[0234]|TIMEOUT|HEIC_UNSUPPORTED|UNSUPPORTED_IMAGE/.test(e.message)?geminiErrorMsg(e):T("Gemini ما ردّش بشكل صح.","Gemini did not answer correctly."));
+    if(!/NONE/.test(e.message))quickDetail=String(e.message).slice(0,250)
+  }finally{
+    if(mySeq===quickSeq){quickBusy=false;quickAbortCtrl=null;if(step===screen){render();$("#quickOut")?.scrollIntoView({block:"center"})}}
+  }
 }
 document.addEventListener("click",e=>{
   const b=e.target.closest?.("[data-a]");if(!b)return;const a=b.dataset.a;
   if(a==="quickGo")runQuick();
   if(a==="place"){quickP=$("#quickP")?.value||"";quickR=b.dataset.i;quickRes=null;quickErr="";render();$("#quickP")?.focus()}
 });
-document.addEventListener("change",e=>{if(e.target.id==="quickPhoto"&&e.target.files[0])runQuick(e.target.files[0])});
+document.addEventListener("change",e=>{if((e.target.id==="quickPhoto"||e.target.id==="quickPhotoCam")&&e.target.files&&e.target.files[0]){const f=e.target.files[0];e.target.value="";runQuick(f)}});

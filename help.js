@@ -105,8 +105,9 @@ const GUIDE_ICONS={
 
 // Single-source bilingual guide (EN + Egyptian AR)
 // RULE for any person or AI editing this app: read AI_INSTRUCTIONS.md and update this guide with every change.
-const GUIDE_VERSION="0.1.2";
+const GUIDE_VERSION="0.1.3";
 const GUIDE_DATA=[
+  {"id": "new013", "icon": "scan", "accent": "#5ec8f2", "en": {"title": "New in 0.1.3", "sub": "Gemini photo scan fixes", "steps": ["📷 Fixed consecutive & repeated photo scans (cancels stale requests instead of dropping new photos).", "🧠 Added multi-model fallback (404 / 429 / 5xx), white backdrop for transparent PNGs, HEIC notice, and multi-item plate JSON parsing.", "🖼️ Restored the corrupted header WebP logo so it displays crisply everywhere."], "badges": ["0.1.3", "Photo Fix"]}, "ar": {"title": "الجديد في 0.1.3", "sub": "إصلاح شامل لتصوير وبحث الصور بـ Gemini", "steps": ["📷 تم إصلاح مشكلة الصور المتتالية أو إعادة اختيار نفس الصورة (إلغاء الطلب القديم بدل تجاهل الصورة الجديدة).", "🧠 إضافة fallback بين موديلات Gemini عند 404/429/5xx، خلفية بيضاء للصور الشفافة، رسالة واضحة لصور HEIC، ودعم قراءة أطباق متعددة الأصناف.", "🖼️ تم إصلاح واسترجاع اللوجو الأساسي في الهيدر ليعمل بوضوح كامل."], "badges": ["0.1.3", "إصلاح الصور"]}},
   {"id": "new012", "icon": "start", "accent": "#65d49c", "en": {"title": "New in 0.1.2", "sub": "Latest update", "steps": ["🧴 Pump unit for syrups, sauces and liquids.", "📏 More units: shot, splash, drop, pinch, scoop, packet, cube, mug, can, bottle, litre, kilo. Each shows where it fits.", "ℹ️ Unit weights are approximate."], "badges": ["Units"]}, "ar": {"title": "الجديد في 0.1.2", "sub": "آخر تحديث", "steps": ["🧴 وحدة البامب للسيرب والصوص والسوايل.", "📏 وحدات أكتر: شوت، دفقة، نقطة، رشة، سكوب، ظرف، مكعب، مج، كانز، إزازة، لتر، كيلو. كل صنف بيظهر له المناسب.", "ℹ️ أوزان الوحدات تقريبية."], "badges": ["الوحدات"]}},
   {"id": "new011", "icon": "start", "accent": "#65d49c", "en": {"title": "New in 0.1.1", "sub": "Latest update", "steps": ["🗑 On the home screen, delete one item, then answer Yes or No.", "➖ Change the amount with − and + on the same row.", "🔎 Item search returns up to 4 matches, or take a photo."], "badges": ["Easy delete"]}, "ar": {"title": "الجديد في 0.1.1", "sub": "آخر تحديث", "steps": ["🗑 في الرئيسية احذف صنف واحد بس، وأكد بأيوه أو لا.", "➖ غيّر الكمية بـ − و + في نفس السطر.", "🔎 البحث بيرجّع لحد 4 نتائج، أو صوّر المنتج."], "badges": ["حذف سهل"]}},
   {"id": "new102", "icon": "start", "accent": "#65d49c", "en": {"title": "New in 0.102", "sub": "Latest update", "steps": ["🔁 Item search retries in three ways before giving up.", "🛠 If it fails, the real Google error is shown. Send a screenshot of it.", "🌐 A button opens a web search for the product."], "badges": ["Search"]}, "ar": {"title": "الجديد في 0.102", "sub": "آخر تحديث", "steps": ["🔁 البحث عن المنتج بيحاول 3 طرق قبل ما يقف.", "🛠 لو فشل بيظهر سبب الخطأ من جوجل. ابعت سكرين شوت بيه.", "🌐 زرار بيفتح بحث عن المنتج على الويب."], "badges": ["البحث"]}},
@@ -345,7 +346,7 @@ function renderGuideHtml(){
   <div class="hg-wrap" dir="${dir}">
     <div class="hg-top">
       <button type="button" class="hg-close" id="helpClose">${t("→ رجوع","← Back")}</button>
-      <span class="hg-ver">Black Stone Fuel · ${typeof APP_VERSION!=="undefined"?APP_VERSION:"0.1.2"}</span>
+      <span class="hg-ver">Black Stone Fuel · ${typeof APP_VERSION!=="undefined"?APP_VERSION:"0.1.3"}</span>
     </div>
     <div class="hg-hero">
       <h2>${t("دليل استخدام التطبيق","How to Use Black Stone Fuel")}</h2>
