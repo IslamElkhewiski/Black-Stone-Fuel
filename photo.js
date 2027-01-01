@@ -480,7 +480,7 @@ function photoWarnings(gr){
 function photoPackHtml(gr){
   const one=R(gr.kcal_100g*gr.serving_g/100),unit=gr.unit_type==="sachet"?T("كيس صغير","sachet"):T("حصة / قطعة","serving / piece");
   const count=gr.units>1?` · ${T("العدد","count")}: ${gr.units}`:"";
-  return`<p class="muted-note">📦 ${unit} = <b>${gr.serving_g} ${T("جم","g")}</b> = <b>${one} ${T("سعرة","kcal")}</b><br>${T("العبوة كلها","Whole pack")}: ${gr.package_g} ${T("جم","g")} = ${R(gr.kcal_100g*gr.package_g/100)} ${T("سعرة","kcal")}${count}</p>`+photoWarnings(gr).map(w=>`<p class="muted-note" role="alert">⚠️ ${w}</p>`).join("");
+  return`<p class="muted-note">📦 ${unit} = <b>${weightText(gr.serving_g)}</b> = <b>${one} ${T("سعرة","kcal")}</b><br>${T("العبوة كلها","Whole pack")}: ${weightText(gr.package_g)} = ${R(gr.kcal_100g*gr.package_g/100)} ${T("سعرة","kcal")}${count}</p>`+photoWarnings(gr).map(w=>`<p class="muted-note" role="alert">⚠️ ${w}</p>`).join("");
 }
 function photoUnitOptions(gr){
   const g=T("جم","g");
