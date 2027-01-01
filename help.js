@@ -89,7 +89,11 @@ const HELP=[["#navBack","↩️","رجوع خطوة للشاشة اللي قبل
 ["usdaSyncAll","🔄","تحديث كل الأصناف الأساسية من USDA","Sync all built-in foods from USDA"],
 ["check","🛡️","فحص وإصلاح البيانات","Check and fix data"],
 ["restore","♻️","استرجاع آخر نسخة تلقائية","Restore the last auto-backup"],
-["fresh","🧹","مسح أكل اليوم","Clear the day's food"]];
+["fresh","🧹","مسح أكل اليوم","Clear the day's food"],
+["resetAsk","🗑️","فتح تأكيد إعادة ضبط أو مسح البيانات","Open reset / clear all data confirmation"],
+["resetLogs","🧹","مسح السجلات فقط مع الاحتفاظ بالهدف ومفاتيح API","Clear logs only (keep target & API keys)"],
+["resetAll","⚠️","إعادة ضبط كاملة ومسح كل بيانات التطبيق","Full reset (clear all app data)"],
+["resetCancel","✖️","إلغاء عملية المسح","Cancel reset"]];
 
 const GUIDE_ICONS={
   start:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>`,

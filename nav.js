@@ -2,7 +2,7 @@
 const navStack=[];let navLast=null,navBack=false;
 const navSnap=()=>({key:[step,date,D&&D.stage,D&&D.w,D&&D.c].join("|"),step,date,D:D&&{...D,tray:(D.tray||[]).map(x=>({...x})),parts:[...(D.parts||[])]}});
 const navBar=document.createElement("div");
-navBar.style.cssText="position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;gap:8px;padding:6px 0;background:var(--bg,#08090a)";
+navBar.style.cssText="position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 8px) 0 10px;margin-bottom:10px;background:var(--bg,#08090a);border-bottom:1px solid rgba(255,255,255,.06)";
 navBar.innerHTML='<button type="button" class="chip" id="navBack"></button><button type="button" class="chip" id="navHome"></button><button type="button" class="chip" id="navHelp" style="margin-inline-start:auto"></button>';
 document.querySelector("#v").before(navBar);
 function navSync(){
