@@ -11,6 +11,10 @@ function navSync(){
   navBar.children[1].textContent=T("✖ إلغاء","✖ Cancel");
   navBar.children[2].textContent=T("❓ طريقة الاستخدام","❓ How to use");
   navBar.children[0].hidden=navBar.children[1].hidden=!away;
+  // Home: no dark strip, just the help button
+  navBar.style.position=away?"sticky":"static";
+  navBar.style.background=away?"var(--bg,#08090a)":"transparent";
+  navBar.style.borderBottomColor=away?"rgba(255,255,255,.06)":"transparent";
 }
 const baseRender=render;
 render=function(){

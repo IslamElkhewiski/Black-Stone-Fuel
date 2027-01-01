@@ -32,12 +32,10 @@ async function gemFetch(key,model,body,signal){
       let res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},signal,body:JSON.stringify(reqBody)});
       lastRes=res;
       if(res.ok)return res;
-      // Retry without optional thinkingConfig / tools on HTTP 400
-      if(res.status===400&&(reqBody.tools||reqBody.generationConfig?.thinkingConfig)){
-        const retry=clone(reqBody);
-        delete retry.tools;
-        if(retry.generationConfig)delete retry.generationConfig.thinkingConfig;
-        res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},signal,body:JSON.stringify(retry)});
+      // Retry without thinkingConfig only. Never drop the search tool silently.
+      if(res.status===400&&reqBody.generationConfig?.thinkingConfig){
+        delete reqBody.generationConfig.thinkingConfig;
+        res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},signal,body:JSON.stringify(reqBody)});
         lastRes=res;
         if(res.ok)return res;
       }
@@ -242,9 +240,11 @@ async function analyzeWithGemini(file,opts={}){
   if(!key)throw new Error("NO_KEY");
   const model=getGemModel();
   const img=await compressForGemini(file,1024,0.78);
-  const prompt=`Analyze this food, multi-item meal plate, drink cup, packaged product, bottle, menu item, or nutrition label photo. Return ONLY a single valid JSON object (if multiple distinct foods are visible on a plate, combine their totals or return an "items" array of objects with the same keys):
-{"name_en":"English name","name_ar":"Arabic name","unit_type":"package|bag|serving|piece|bottle|meal","serving_g":100,"servings_per_package":1,"package_g":100,"kcal_100g":0,"p_100g":0,"c_100g":0,"f_100g":0,"kcal_per_serving":0,"kcal_per_package":0,"confidence":"high|medium|low","note":"Short note about visible foods, package size, or label"}
-If a nutrition facts label is visible, read exact published values. No markdown fences, no extra prose.`;
+  const prompt=`You are reading a photo for a calorie tracker. It may be a packaged product, drink, nutrition label, menu item or a plate of food.
+Step 1: read every visible word. Identify the exact brand, product name, flavor/variant, net weight and barcode digits. Never invent a brand or digits you cannot see (use "").
+Step 2: if a Nutrition Facts label is readable, copy its values, convert them to per 100 g, and set label_visible true. Otherwise give your best estimate and set label_visible false.
+Return ONLY one JSON object (for several different foods on a plate use {"items":[...]} with the same keys):
+{"brand":"","product":"product name and flavor in English","barcode":"","label_visible":false,"name_en":"","name_ar":"","unit_type":"package|bag|serving|piece|bottle|meal","serving_g":100,"servings_per_package":1,"package_g":100,"kcal_100g":0,"p_100g":0,"c_100g":0,"f_100g":0,"confidence":"high|medium|low","note":""}`;
   const extSig=opts.signal;
   const ctrl=new AbortController();
   const onExtAbort=()=>ctrl.abort();
@@ -253,11 +253,9 @@ If a nutrition facts label is visible, read exact published values. No markdown 
     extSig.addEventListener("abort",onExtAbort,{once:true});
   }
   const timer=setTimeout(()=>ctrl.abort(),GEM_TIMEOUT_MS);
-  const callOnce=async(useSearch)=>{
-    const body={
-      contents:[{parts:[{text:prompt},{inlineData:{mimeType:img.mimeType,data:img.base64}}]}],
-      generationConfig:{maxOutputTokens:2048,thinkingConfig:{thinkingLevel:"low"}}
-    };
+  const imgPart={inlineData:{mimeType:img.mimeType,data:img.base64}};
+  const call=async(parts,useSearch)=>{
+    const body={contents:[{parts}],generationConfig:{maxOutputTokens:4096,thinkingConfig:{thinkingLevel:"low"}}};
     if(useSearch)body.tools=[{google_search:{}}];
     else body.generationConfig.responseMimeType="application/json";
     const res=await gemFetch(key,model,body,ctrl.signal);
@@ -265,21 +263,37 @@ If a nutrition facts label is visible, read exact published values. No markdown 
       const errTxt=await res.text().catch(()=>"");
       throw new Error(`HTTP_${res.status}:${errTxt.slice(0,140)}`);
     }
-    const data=await res.json();
-    const text=gemText(data);
-    const parsed=parseGeminiNutrition(text);
-    return{...parsed,thumb:img.dataUrl};
+    return res.json();
   };
   try{
-    if(opts.web){
-      try{return await callOnce(true)}
-      catch(e){
-        if(e&&e.name==="AbortError"||/HTTP_40[13]|API_KEY_INVALID|NO_KEY|OFFLINE/i.test(String(e?.message||e)))throw e;
-        // Free-Tier or grounding failure: retry cleanly without search tools
-        return await callOnce(false);
+    const text=gemText(await call([{text:prompt},imgPart],false));
+    const parsed=parseGeminiNutrition(text);
+    let id={};
+    try{id=JSON.parse(cleanJsonCandidate(text))||{}}catch(e){}
+    const base={...parsed,thumb:img.dataUrl};
+    if(id.label_visible===true)return{...base,source:"label"};
+    const brand=String(id.brand||"").trim(),product=String(id.product||"").trim();
+    const code=String(id.barcode||"").replace(/\D/g,"");
+    if(!brand&&!/^\d{8,14}$/.test(code))return{...base,source:"estimate"};
+    // 1) Free product database on the web (no key needed)
+    const off=await findOnOpenFoodFacts(brand,product,code);
+    if(ctrl.signal.aborted)throw new Error("TIMEOUT");
+    if(off)return{...base,...offToResult(off,base),source:"off",sourceUrl:off.code?`https://world.openfoodfacts.org/product/${encodeURIComponent(off.code)}`:""};
+    // 2) Google Search grounding (needs a paid Gemini key on current models)
+    try{
+      const q=`Search the web for the official nutrition facts of this product: "${brand} ${product}". Prefer the manufacturer or restaurant website. If you cannot find this exact product, return {"found":false}. Otherwise return ONLY JSON: {"found":true,"name_en":"","name_ar":"","serving_g":0,"package_g":0,"kcal_100g":0,"p_100g":0,"c_100g":0,"f_100g":0,"confidence":"high|medium|low"}`;
+      const data=await call([{text:q},imgPart],true);
+      const chunks=data?.candidates?.[0]?.groundingMetadata?.groundingChunks||[];
+      const t=gemText(data);
+      if(chunks.length&&!/"found"\s*:\s*false/.test(t)){
+        const url=chunks.map(c=>c.web?.uri).find(u=>/^https:\/\//.test(u||""))||"";
+        return{...base,...parseGeminiNutrition(t),source:"web",sourceUrl:url};
       }
+    }catch(e){
+      if(e&&e.name==="AbortError")throw e;
+      console.warn("Web search unavailable",e);
     }
-    return await callOnce(false);
+    return{...base,source:"estimate"};
   }catch(e){
     if(e&&e.name==="AbortError")throw new Error("TIMEOUT");
     throw e;
@@ -287,6 +301,36 @@ If a nutrition facts label is visible, read exact published values. No markdown 
     clearTimeout(timer);
     if(extSig)extSig.removeEventListener("abort",onExtAbort);
   }
+}
+
+// Strict name matching so a different product is never presented as a match
+const prodWords=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f'’]/g,"").split(/[^a-z0-9\u0600-\u06ff]+/).filter(w=>w.length>1);
+function matchScore(brand,product,candidate){
+  const have=new Set(prodWords(candidate)),b=prodWords(brand),p=prodWords(product).filter(w=>!b.includes(w));
+  if(!b.length||!p.length||!b.every(w=>have.has(w)))return 0;
+  return p.filter(w=>have.has(w)).length/p.length;
+}
+async function findOnOpenFoodFacts(brand,product,code){
+  if(/^\d{8,14}$/.test(code)){try{return await offBarcode(code)}catch(e){}}
+  if(!brand||!product)return null;
+  try{
+    const list=await offSearch(`${brand} ${product}`);
+    const best=list.map(x=>({x,s:matchScore(brand,product,x.en)})).sort((a,b)=>b.s-a.s)[0];
+    return best&&best.s>=0.75?best.x:null;
+  }catch(e){return null}
+}
+function offToResult(x,base){
+  const serving_g=x.srvG||base.serving_g,package_g=Math.max(serving_g,base.package_g||serving_g);
+  return{name_en:x.en,serving_g,package_g,kcal_100g:Math.min(902,x.k),p_100g:Math.min(100,x.p),c_100g:Math.min(100,x.c),f_100g:Math.min(100,x.f),confidence:"high"};
+}
+// Shows the user where the numbers came from
+function photoSourceHtml(gr){
+  const m={label:["✅ من ملصق المنتج","✅ Read from the label"],off:["🌐 من قاعدة Open Food Facts، طابق العبوة","🌐 From Open Food Facts, compare with your pack"],web:["🔎 من بحث جوجل","🔎 From Google Search"],estimate:["⚠️ تقدير من الصورة، صوّر ملصق القيم الغذائية للدقة","⚠️ Estimate from the photo. Snap the nutrition label for accuracy"]}[gr.source]||null;
+  if(!m)return"";
+  const link=gr.sourceUrl?` · <a href="${esc(gr.sourceUrl)}" target="_blank" rel="noopener">${T("المصدر","Source")}</a>`:"";
+  const label=gr.source==="estimate"?`<button type="button" class="go" data-a="gemLabel">${T("📸 صوّر ملصق القيم","📸 Snap nutrition label")}</button>`:"";
+  const warn=gr.labelMsg?`<p class="muted-note" role="alert">${esc(gr.labelMsg)}</p>`:"";
+  return`<p class="muted-note">${T(m[0],m[1])}${link}</p>${warn}${label}`;
 }
 
 async function runGeminiOnFallback(){
@@ -325,6 +369,30 @@ async function runGeminiOnFallback(){
       gemAbortCtrl=null;
     }
   }
+}
+
+// Second photo of the nutrition label: the old estimate stays unless the label is really read
+async function scanLabel(file){
+  const d=D,old=d&&d.gemRes;
+  if(!file||!old||gemBusy)return;
+  gemBusy=true;
+  d.gemRes={...old,labelMsg:T("بقرا الملصق…","Reading the label…")};render();
+  let next;
+  try{
+    const r=await analyzeWithGemini(file);
+    next=r.source==="label"
+      ?{...r,name_en:old.name_en,name_ar:old.name_ar,thumb:old.thumb}
+      :{...old,labelMsg:T("الملصق مش واضح. قرّب وصوّر تاني في نور كويس.","Label not readable. Move closer, use good light and try again.")};
+  }catch(e){next={...old,labelMsg:geminiErrorMsg(e)}}
+  finally{gemBusy=false}
+  if(D!==d||d.stage!=="gemini_review")return;
+  d.gemRes=next;render();
+}
+function pickLabelPhoto(){
+  const i=document.createElement("input");
+  i.type="file";i.accept="image/*";i.setAttribute("capture","environment");
+  i.onchange=()=>scanLabel(i.files&&i.files[0]);
+  i.click();
 }
 
 function loadModel(){
@@ -372,4 +440,5 @@ document.addEventListener("click",e=>{
   if(!e.target.closest)return;
   if(e.target.closest('[data-a="aiPhoto"]'))recognizePhoto();
   if(e.target.closest('[data-a="gemScan"]'))runGeminiOnFallback();
+  if(e.target.closest('[data-a="gemLabel"]'))pickLabelPhoto();
 });
