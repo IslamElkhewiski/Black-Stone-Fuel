@@ -1,7 +1,7 @@
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";"),n=v=>Math.max(0,+v||0),R=Math.round;
 const day=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
 let S={units:"us",v:2,kg:0,lang:"en",target:0,sex:"male",days:{}},step="home",date=day(),D=null,busy=0,src=[],undo=null,offRes=[],offErr="",fbPrev="";
-const APP_VERSION="0.1.3",APP_BUILD="2026-12-31 20:30 UTC",APP_BUILD_ISO="2026-12-31T20:30:00Z",SW_CACHE="bsfuel-0.1.3",LAST_CHECK_STORE="bsfuel_last_check";
+const APP_VERSION="0.1.3",APP_BUILD="2027-01-01 01:05 UTC",APP_BUILD_ISO="2027-01-01T01:05:00Z",SW_CACHE="bsfuel-0.1.3-r2",LAST_CHECK_STORE="bsfuel_last_check";
 let resetConfirm=0,weekOff=0,restFromTray=0,upState="ok",localRes=[],offBusy=0,offStatus="",fbUrl="",restChain="",restCustom="",restMenu=null,restMenuFilter="",restMenuCat="all",restEstBusy=0,restEstErr="",restSel=null,restUnit="serving",restBaseG=0,restLogKind="food",drinkChain="",drinkCustom="",drinkMenu=null,drinkMenuFilter="",drinkMenuCat="all",drinkEstBusy=0,drinkEstErr="",gemCheckBusy=0,gemCheckMsg="",gemCheckOk=0,grPortion="serving",grMult=1,usdaQ="",usdaRes=[],usdaMsg="",usdaErr="",usdaBusyUi=0;
 const isOnline=()=>typeof navigator==="undefined"?true:navigator.onLine!==false;
 const validPic=v=>/^data:image\/jpeg;base64,[\w+\/=]+$/.test(v);
@@ -628,7 +628,7 @@ async function checkForUpdate(){
     say(T("بفحص التحديثات والأخطاء…","Checking for updates and errors…"));
     const res=await fetch(`./sw.js?t=${Date.now()}`,{cache:"no-store"});
     if(!res.ok)throw new Error("http "+res.status);
-    const remote=((await res.text()).match(/bsfuel-v\d+/)||[SW_CACHE])[0];
+    const remote=((await res.text()).match(/bsfuel-[\w.-]+/)||[SW_CACHE])[0];
     try{localStorage.setItem(LAST_CHECK_STORE,new Date().toISOString())}catch(e){}
     if(remote!==SW_CACHE){
       upState="update";syncUpCard();
