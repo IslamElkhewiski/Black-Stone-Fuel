@@ -41,6 +41,7 @@ const HELP=[["#navBack","↩️","رجوع خطوة للشاشة اللي قبل
 ["gemToggleVis","👁","إظهار أو إخفاء مفتاح Gemini","Show or hide Gemini key"],
 ["gemCheckSave","✅","فحص وحفظ مفتاح Gemini وتفعيل البحث الحي","Check & save Gemini key for live AI"],
 ["gemClear","🧹","مسح مفتاح Gemini","Clear Gemini key"],
+["gemLabel","📸","صوّر ملصق القيم لنتيجة أدق","Snap the nutrition label for accurate numbers"],
 ["gemScan","✨","تحليل الصورة بـ Gemini","Analyze photo with Gemini"],
 ["gemAccept","✅","اعتماد وإضافة نتيجة Gemini","Save and add Gemini result"],
 ["restaurants","🍔","أكل خارجي — المطعم والمنتج","Eating out — restaurant and item"],
@@ -109,8 +110,10 @@ const GUIDE_ICONS={
 
 // Single-source bilingual guide (EN + Egyptian AR)
 // RULE for any person or AI editing this app: read AI_INSTRUCTIONS.md and update this guide with every change.
-const GUIDE_VERSION="0.1.3";
+const GUIDE_VERSION="0.1.5";
 const GUIDE_DATA=[
+  {"id": "new015", "icon": "scan", "accent": "#5ec8f2", "en": {"title": "New in 0.1.5", "sub": "Snap the nutrition label", "steps": ["⚠️ When a result says Estimate, a new button appears", "📸 Tap it and photograph the Nutrition Facts label"]}, "ar": {"title": "الجديد في 0.1.5", "sub": "صوّر ملصق القيم", "steps": ["⚠️ لما النتيجة تكون تقديرية هيظهر زرار جديد", "📸 دوس عليه وصوّر جدول القيم الغذائية"]}},
+  {"id": "new014", "icon": "scan", "accent": "#5ec8f2", "en": {"title": "New in 0.1.4", "sub": "Photo scan searches the web", "steps": ["📷 The app reads the brand and product name from your photo", "🌐 It looks the product up online and shows where the numbers came from", "⚠️ If marked Estimate, snap the nutrition label"]}, "ar": {"title": "الجديد في 0.1.4", "sub": "التصوير بقى يدوّر على النت", "steps": ["📷 التطبيق بيقرا الماركة واسم المنتج من الصورة", "🌐 بيدوّر عليه على النت ويقولك الأرقام جاية منين", "⚠️ لو مكتوب تقدير، صوّر ملصق القيم الغذائية"]}},
   {"id": "new013", "icon": "scan", "accent": "#5ec8f2", "en": {"title": "New in 0.1.3", "sub": "Gemini photo scan fixes", "steps": ["📷 Fixed consecutive & repeated photo scans (cancels stale requests instead of dropping new photos).", "🧠 Added multi-model fallback (404 / 429 / 5xx), white backdrop for transparent PNGs, HEIC notice, and multi-item plate JSON parsing.", "🖼️ Restored the corrupted header WebP logo so it displays crisply everywhere."], "badges": ["0.1.3", "Photo Fix"]}, "ar": {"title": "الجديد في 0.1.3", "sub": "إصلاح شامل لتصوير وبحث الصور بـ Gemini", "steps": ["📷 تم إصلاح مشكلة الصور المتتالية أو إعادة اختيار نفس الصورة (إلغاء الطلب القديم بدل تجاهل الصورة الجديدة).", "🧠 إضافة fallback بين موديلات Gemini عند 404/429/5xx، خلفية بيضاء للصور الشفافة، رسالة واضحة لصور HEIC، ودعم قراءة أطباق متعددة الأصناف.", "🖼️ تم إصلاح واسترجاع اللوجو الأساسي في الهيدر ليعمل بوضوح كامل."], "badges": ["0.1.3", "إصلاح الصور"]}},
   {"id": "new012", "icon": "start", "accent": "#65d49c", "en": {"title": "New in 0.1.2", "sub": "Latest update", "steps": ["🧴 Pump unit for syrups, sauces and liquids.", "📏 More units: shot, splash, drop, pinch, scoop, packet, cube, mug, can, bottle, litre, kilo. Each shows where it fits.", "ℹ️ Unit weights are approximate."], "badges": ["Units"]}, "ar": {"title": "الجديد في 0.1.2", "sub": "آخر تحديث", "steps": ["🧴 وحدة البامب للسيرب والصوص والسوايل.", "📏 وحدات أكتر: شوت، دفقة، نقطة، رشة، سكوب، ظرف، مكعب، مج، كانز، إزازة، لتر، كيلو. كل صنف بيظهر له المناسب.", "ℹ️ أوزان الوحدات تقريبية."], "badges": ["الوحدات"]}},
   {"id": "new011", "icon": "start", "accent": "#65d49c", "en": {"title": "New in 0.1.1", "sub": "Latest update", "steps": ["🗑 On the home screen, delete one item, then answer Yes or No.", "➖ Change the amount with − and + on the same row.", "🔎 Item search returns up to 4 matches, or take a photo."], "badges": ["Easy delete"]}, "ar": {"title": "الجديد في 0.1.1", "sub": "آخر تحديث", "steps": ["🗑 في الرئيسية احذف صنف واحد بس، وأكد بأيوه أو لا.", "➖ غيّر الكمية بـ − و + في نفس السطر.", "🔎 البحث بيرجّع لحد 4 نتائج، أو صوّر المنتج."], "badges": ["حذف سهل"]}},
@@ -192,6 +195,7 @@ const GUIDE_DATA=[
       badges:["لكل 100 جم / 1 جم","لكل 100 mL / 1 mL","شغال بـ DEMO_KEY"]
     }
   },
+  {"id": "photoscan", "icon": "scan", "accent": "#5ec8f2", "en": {"title": "Photo scan", "sub": "From photo to calories", "steps": ["1️⃣ Add your Gemini key in Settings.", "2️⃣ Photograph the front of the product with its name clear.", "3️⃣ Check the source line: label, Open Food Facts, Google Search or Estimate.", "4️⃣ If it says Estimate, tap Snap nutrition label.", "✅ Set the amount, then Save & Add to Meal."], "badges": ["Gemini", "Label"]}, "ar": {"title": "التصوير", "sub": "من الصورة للسعرات", "steps": ["1️⃣ ضيف مفتاح Gemini من الإعدادات.", "2️⃣ صوّر وش المنتج والاسم باين.", "3️⃣ شوف سطر المصدر: الملصق أو Open Food Facts أو بحث جوجل أو تقدير.", "4️⃣ لو مكتوب تقدير، دوس صوّر ملصق القيم.", "✅ ظبط الكمية وبعدين حفظ وإضافة للوجبة."], "badges": ["Gemini", "الملصق"]}},
   {"id": "restaurants", "icon": "food", "accent": "#f0a44b", "en": {"title": "Eating out", "sub": "Place + item, no full menus", "steps": ["1️⃣ Pick a restaurant or type its name.", "2️⃣ Type the item, or add a photo.", "3️⃣ Choose the right size or combo.", "✅ Check calories and add it to your day."], "badges": ["Combos", "Photo"]}, "ar": {"title": "أكل خارجي", "sub": "المكان + المنتج من غير منيو كامل", "steps": ["1️⃣ اختار المطعم أو اكتب اسمه.", "2️⃣ اكتب المنتج أو صوّره.", "3️⃣ اختار الحجم أو الكومبو الصح.", "✅ راجع السعرات وضيفه ليومك."], "badges": ["كومبو", "صورة"]}},
   {"id": "drinks", "icon": "drink", "accent": "#c59bff", "en": {"title": "Drinks & Cafes", "sub": "At home or from a cafe", "steps": ["🏠 Home drinks: pick the type, then spoon, half spoon, grams or ml.", "☕ Cafe: pick or type it, type the drink or add a photo, choose the match.", "✅ Choose drink or food/cake before saving."], "badges": ["Home", "Cafe"]}, "ar": {"title": "شرب وكافيهات", "sub": "من البيت أو من كافيه", "steps": ["🏠 مشروبات البيت: اختار النوع وبعدين معلقة أو نص معلقة أو جرام أو مل.", "☕ كافيه: اختاره أو اكتبه، اكتب المشروب أو صوّره، واختار الصح.", "✅ حدد مشروب ولا أكل/كيك قبل الحفظ."], "badges": ["البيت", "كافيه"]}},
   {
@@ -350,7 +354,7 @@ function renderGuideHtml(){
   <div class="hg-wrap" dir="${dir}">
     <div class="hg-top">
       <button type="button" class="hg-close" id="helpClose">${t("→ رجوع","← Back")}</button>
-      <span class="hg-ver">Black Stone Fuel · ${typeof APP_VERSION!=="undefined"?APP_VERSION:"0.1.3"}</span>
+      <span class="hg-ver">Black Stone Fuel · ${typeof APP_VERSION!=="undefined"?APP_VERSION:"0.1.4"}</span>
     </div>
     <div class="hg-hero">
       <h2>${t("دليل استخدام التطبيق","How to Use Black Stone Fuel")}</h2>
