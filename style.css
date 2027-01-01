@@ -378,3 +378,5 @@ footer,#siteFooter{
 .fold[open]>summary>i{transform:rotate(225deg)}
 .fold-body{padding:4px 14px 14px;border-top:1px solid rgba(255,255,255,.07)}
 .fold>summary>span.badge{flex:0 0 38px;width:38px!important;height:38px!important;margin:0!important;display:grid;place-items:center}
+.fold>summary small.inside{display:block;font-weight:400;font-size:.8em;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fold>summary>span:not(.badge){min-width:0}

@@ -157,8 +157,10 @@ function parseGeminiNutrition(raw){
     const name_en=String(o.name_en||o.name||o.food||o.item||o.name_ar||"Scanned food").trim().slice(0,120);
     const name_ar=String(o.name_ar||o.name||o.food||o.item||name_en).trim().slice(0,120);
     const unitRaw=String(o.unit_type||"serving").toLowerCase();
-    const unit_type=["package","bag","serving","piece","bottle","meal"].includes(unitRaw)?unitRaw:"serving";
-    const serving_g=clampNum(o.serving_g||o.servingGrams||o.serving_size_g||o.grams||100,5000)||100;
+    const unit_type=["package","bag","serving","piece","bottle","meal","sachet"].includes(unitRaw)?unitRaw:"serving";
+    let serving_g=clampNum(o.serving_g||o.servingGrams||o.serving_size_g||o.grams||100,5000)||100;
+    // A single small sachet never weighs more than a few grams
+    if(unit_type==="sachet"&&serving_g>10)serving_g=/sweetener|stevia|sucralose|splenda|equal|diet|zero/i.test(`${o.name_en} ${o.product}`)?1:4;
     const servings_per_package=Math.max(0.5,clampNum(o.servings_per_package||1,100)||1);
     const package_g=clampNum(o.package_g||(serving_g*servings_per_package),10000)||serving_g;
     let kcal_100g=clampNum(o.kcal_100g??o.calories_100g??o.kcal??o.calories,902);
@@ -204,7 +206,8 @@ function parseGeminiNutrition(raw){
 // Zero-drift portion weight calculation for photo review card
 function computePhotoPortionGrams(gr,choice,mult=1,density=1){
   const m=Math.max(0.05,Number(mult)||1);
-  const d=Number(density)||Number(gr?.density)||1;
+  const nm=String(gr?.name_en||"");
+  const d=choice==="tsp"||choice==="tbsp"||choice==="cup"?(/sweetener|stevia|splenda/i.test(nm)?.5:/sugar/i.test(nm)&&!/free|drink|soda/i.test(nm)?.85:1):(Number(density)||1);
   const srv=Math.max(1,Number(gr?.serving_g)||100);
   const pkg=Math.max(srv,Number(gr?.package_g)||srv);
   if(choice==="package")return Math.round(pkg*m*10)/10;
@@ -243,8 +246,10 @@ async function analyzeWithGemini(file,opts={}){
   const prompt=`You are reading a photo for a calorie tracker. It may be a packaged product, drink, nutrition label, menu item or a plate of food.
 Step 1: read every visible word. Identify the exact brand, product name, flavor/variant, net weight and barcode digits. Never invent a brand or digits you cannot see (use "").
 Step 2: if a Nutrition Facts label is readable, copy its values, convert them to per 100 g, and set label_visible true. Otherwise give your best estimate and set label_visible false.
+serving_g is the real weight of ONE unit as eaten: read it from the pack; never default to 100. For a small sachet or stick (sugar, sweetener), or a box of them, use unit_type "sachet" and the weight of ONE sachet (sweetener about 1 g, sugar about 4 g).
+Step 3: work out what is inside the pack: one item, a box of small sachets or sticks, a multipack, or one big bag with many servings. units_in_package is the count, unit_g the weight of one unit or serving, net_weight_g the printed total. label_serving_g and label_serving_kcal are copied exactly from the label (0 grams if unreadable).
 Return ONLY one JSON object (for several different foods on a plate use {"items":[...]} with the same keys):
-{"brand":"","product":"product name and flavor in English","barcode":"","label_visible":false,"name_en":"","name_ar":"","unit_type":"package|bag|serving|piece|bottle|meal","serving_g":100,"servings_per_package":1,"package_g":100,"kcal_100g":0,"p_100g":0,"c_100g":0,"f_100g":0,"confidence":"high|medium|low","note":""}`;
+{"brand":"","product":"product name and flavor in English","barcode":"","label_visible":false,"name_en":"","name_ar":"","unit_type":"package|bag|serving|piece|bottle|meal|sachet","serving_g":0,"servings_per_package":1,"package_g":0,"kcal_100g":0,"p_100g":0,"c_100g":0,"f_100g":0,"confidence":"high|medium|low","note":"","pack_kind":"single|box_of_sachets|multipack|bag_of_servings","units_in_package":0,"unit_g":0,"net_weight_g":0,"label_serving_g":0,"label_serving_kcal":0}`;
   const extSig=opts.signal;
   const ctrl=new AbortController();
   const onExtAbort=()=>ctrl.abort();
@@ -266,11 +271,17 @@ Return ONLY one JSON object (for several different foods on a plate use {"items"
     return res.json();
   };
   try{
-    const text=gemText(await call([{text:prompt},imgPart],false));
-    const parsed=parseGeminiNutrition(text);
+    let text=gemText(await call([{text:prompt},imgPart],false));
+    let parsed=parseGeminiNutrition(text),verified=false;
+    // Second pass: check the first answer against the photo again
+    try{
+      const check=`Audit this JSON against the photo. Re-read the pack type, unit count, weight of ONE unit, net weight, serving size and calories. Check calories are close to 4*protein+4*carbs+9*fat. Fix every mistake and return ONLY the corrected JSON with the same keys:\n${cleanJsonCandidate(text)}`;
+      const t2=gemText(await call([{text:check},imgPart],false));
+      parsed=parseGeminiNutrition(t2);text=t2;verified=true;
+    }catch(e){if(e&&e.name==="AbortError")throw e;console.warn("Check pass failed",e)}
     let id={};
     try{id=JSON.parse(cleanJsonCandidate(text))||{}}catch(e){}
-    const base={...parsed,thumb:img.dataUrl};
+    const base={...refinePhotoResult(parsed,id),thumb:img.dataUrl,verified};
     if(id.label_visible===true)return{...base,source:"label"};
     const brand=String(id.brand||"").trim(),product=String(id.product||"").trim();
     const code=String(id.barcode||"").replace(/\D/g,"");
@@ -320,7 +331,7 @@ async function findOnOpenFoodFacts(brand,product,code){
   }catch(e){return null}
 }
 function offToResult(x,base){
-  const serving_g=x.srvG||base.serving_g,package_g=Math.max(serving_g,base.package_g||serving_g);
+  const serving_g=base.unit_type==="sachet"?base.serving_g:(x.srvG||base.serving_g),package_g=Math.max(serving_g,base.package_g||serving_g);
   return{name_en:x.en,serving_g,package_g,kcal_100g:Math.min(902,x.k),p_100g:Math.min(100,x.p),c_100g:Math.min(100,x.c),f_100g:Math.min(100,x.f),confidence:"high"};
 }
 // Shows the user where the numbers came from
@@ -442,3 +453,39 @@ document.addEventListener("click",e=>{
   if(e.target.closest('[data-a="gemScan"]'))runGeminiOnFallback();
   if(e.target.closest('[data-a="gemLabel"]'))pickLabelPhoto();
 });
+
+// ---- Package check: what is inside the pack and how much one unit weighs ----
+function refinePhotoResult(gr,id){
+  if(!gr||!id||Array.isArray(id.items))return gr;
+  const num=v=>{const x=Number(v);return Number.isFinite(x)&&x>0?x:0};
+  const r={...gr},count=num(id.units_in_package),unit=num(id.unit_g),lg=num(id.label_serving_g),lk=num(id.label_serving_kcal);
+  const sachet=id.pack_kind==="box_of_sachets"||r.unit_type==="sachet";
+  if(unit)r.serving_g=unit;
+  if(sachet){
+    r.unit_type="sachet";
+    if(!unit||r.serving_g>10)r.serving_g=/sweetener|stevia|sucralose|splenda|equal|diet|zero/i.test(r.name_en)?1:4;
+  }
+  r.units=count||num(r.servings_per_package)||1;
+  r.package_g=num(id.net_weight_g)||(count?count*r.serving_g:Math.max(r.serving_g,num(r.package_g)));
+  // Numbers printed on the label beat any per-100 g conversion made by the model
+  if(id.label_visible===true&&lg&&id.label_serving_kcal!=null)r.kcal_100g=Math.round(Math.min(902,lk*100/lg)*10)/10;
+  return r;
+}
+function photoWarnings(gr){
+  const calc=gr.p_100g*4+gr.c_100g*4+gr.f_100g*9,w=[];
+  if(!(gr.unit_type==="sachet"&&gr.serving_g<=1.5)&&Math.abs(calc-gr.kcal_100g)>Math.max(40,gr.kcal_100g*.25))w.push(T("السعرات مش متوافقة مع البروتين والكارب والدهون. راجع الملصق قبل الحفظ.","Calories don't match protein, carbs and fat. Check the label before saving."));
+  if(gr.p_100g+gr.c_100g+gr.f_100g>105)w.push(T("مجموع المغذيات أكبر من 100 جم. راجع الأرقام.","Macros add up to more than 100 g. Check the numbers."));
+  return w;
+}
+function photoPackHtml(gr){
+  const one=R(gr.kcal_100g*gr.serving_g/100),unit=gr.unit_type==="sachet"?T("كيس صغير","sachet"):T("حصة / قطعة","serving / piece");
+  const count=gr.units>1?` · ${T("العدد","count")}: ${gr.units}`:"";
+  return`<p class="muted-note">📦 ${unit} = <b>${gr.serving_g} ${T("جم","g")}</b> = <b>${one} ${T("سعرة","kcal")}</b><br>${T("العبوة كلها","Whole pack")}: ${gr.package_g} ${T("جم","g")} = ${R(gr.kcal_100g*gr.package_g/100)} ${T("سعرة","kcal")}${count}</p>`+photoWarnings(gr).map(w=>`<p class="muted-note" role="alert">⚠️ ${w}</p>`).join("");
+}
+function photoUnitOptions(gr){
+  const g=T("جم","g");
+  return[["serving",gr.unit_type==="sachet"?`${T("كيس صغير","Sachet")} (${gr.serving_g} ${g})`:`${T("حصة / قطعة","Serving / piece")} (${gr.serving_g} ${g})`],
+    ["package",`${T("العبوة كلها","Whole pack")} (${gr.package_g} ${g})`],["half_bag",T("نص العبوة","Half pack")],
+    ["g",T("جرام","Gram")],["oz",T("أونصة (28 جم)","Ounce (28 g)")],["tsp",T("معلقة صغيرة","Teaspoon")],["tbsp",T("معلقة كبيرة","Tablespoon")],
+    ["cup",T("كوباية (240 مل)","Cup (240 ml)")],["ml",T("مللي","mL")],["floz",T("أونصة سائلة (30 مل)","fl oz (30 ml)")]];
+}
