@@ -248,7 +248,7 @@ Step 1: read every visible word. Identify the exact brand, product name, flavor/
 Step 2: if a Nutrition Facts label is readable, copy its values, convert them to per 100 g, and set label_visible true. Otherwise give your best estimate and set label_visible false.
 serving_g is the real weight of ONE unit as eaten: read it from the pack; never default to 100. For a small sachet or stick (sugar, sweetener), or a box of them, use unit_type "sachet" and the weight of ONE sachet (sweetener about 1 g, sugar about 4 g).
 Step 3: work out what is inside the pack: one item, a box of small sachets or sticks, a multipack, or one big bag with many servings. units_in_package is the count, unit_g the weight of one unit or serving, net_weight_g the printed total. label_serving_g and label_serving_kcal are copied exactly from the label (0 grams if unreadable).
-Return ONLY one JSON object (for several different foods on a plate use {"items":[...]} with the same keys):
+Write note in English. Return ONLY one JSON object (for several different foods on a plate use {"items":[...]} with the same keys):
 {"brand":"","product":"product name and flavor in English","barcode":"","label_visible":false,"name_en":"","name_ar":"","unit_type":"package|bag|serving|piece|bottle|meal|sachet","serving_g":0,"servings_per_package":1,"package_g":0,"kcal_100g":0,"p_100g":0,"c_100g":0,"f_100g":0,"confidence":"high|medium|low","note":"","pack_kind":"single|box_of_sachets|multipack|bag_of_servings","units_in_package":0,"unit_g":0,"net_weight_g":0,"label_serving_g":0,"label_serving_kcal":0}`;
   const extSig=opts.signal;
   const ctrl=new AbortController();

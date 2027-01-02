@@ -370,27 +370,29 @@ Include 16 to 24 popular items with realistic official US nutrition figures and 
 }
 
 // Light lookup: pick or type a place + item (or a photo) -> a few close matches. No full menus are loaded.
-let quickR="",quickP="",quickBusy=false,quickKind="food",quickRes=null,quickErr="",quickDetail="";
+let quickR="",quickP="",quickBusy=false,quickKind="food",quickRes=null,quickErr="",quickDetail="",quickC="",quickFile=null;
 function placeUI(kind){
-  if(kind!==quickKind){quickKind=kind;quickR=quickP=quickErr="";quickRes=null}
+  if(kind!==quickKind){quickKind=kind;quickR=quickP=quickErr=quickC="";quickRes=null;quickFile=null}
   const drink=kind==="drink",list=drink?DRINK_CHAINS:US_CHAINS;
   return`${drink?`<button type="button" class="go" data-a="new" data-i="drink">🏠 ${T("مشروبات البيت (قهوة، لبن، شاي…)","Home drinks (coffee, milk, tea…)")}</button>`:""}
   <div class="ai-box" style="display:grid;gap:8px;border-radius:18px"><b>1️⃣ ${drink?T("المكان (كافيه / مخبز)","Place (cafe / bakery)"):T("المكان (مطعم)","Place (restaurant)")}</b>
   <input id="quickR" value="${esc(quickR)}" placeholder="${drink?T("اكتب اسم الكافيه…","Type cafe name…"):T("اكتب اسم المطعم…","Type restaurant name…")}">
   <details class="ux-drop" style="margin:2px 0"><summary>${drink?T("اختار من الكافيهات المشهورة","Popular cafes & bakeries"):T("اختار من المطاعم المشهورة","Popular restaurants")}</summary><div class="ux-drop-body"><div class="cats">${list.map(c=>btn("place",c,"chip "+(quickR==c?"on":""),c)).join("")}</div></div></details>
   <b>2️⃣ ${T("المنتج أو الصورة","Item name or photo")}</b><input id="quickP" value="${esc(quickP)}" placeholder="${drink?T("مثلاً: لاتيه فانيليا وسط","e.g. medium vanilla latte"):T("مثلاً: بيج ماك ميل","e.g. Big Mac meal")}">
+  <label>🧩 ${T("كومبو أو كوّن وجبتك؟ اكتب المكونات (اختياري). سيبها فاضية للتقدير.","Combo or build-your-own? List what is in it (optional). Leave empty for an estimate.")}<textarea id="quickC" rows="2" placeholder="${T("مثلاً: رز، فراخ، فول أسود، جبنة","e.g. rice, chicken, black beans, cheese")}">${esc(quickC)}</textarea></label>
   <button type="button" class="go" data-a="quickGo" ${quickBusy?"disabled":""}>${quickBusy?T("⏳ بدوّر…","⏳ Searching…"):T("🔎 هات المنتج","🔎 Find item")}</button>
   <div class="ux-photo-duo">
     <label class="chip cambtn">📷 ${T("صوّر","Take Photo")}<input type="file" id="quickPhotoCam" accept="image/*" capture="environment" hidden></label>
     <label class="chip cambtn">🖼️ ${T("ارفع صورة","Upload Photo")}<input type="file" id="quickPhoto" accept="image/*" hidden></label>
   </div></div>
-  <div id="quickOut">${quickErr?`<p class="warn">${esc(quickErr)}</p>${quickDetail?`<p class="muted-note" dir="ltr" style="word-break:break-word">🛠 ${esc(quickDetail)}</p>`:""}<a class="chip" target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent(quickR+" "+quickP+" calories official")}">🌐 ${T("افتح البحث عن المنتج","Search the product online")}</a>`:""}${quickRes?`<div class="ai-box"><b>3️⃣ ${esc(quickRes.chain)} — ${T("اختار","choose")}</b><div class="ai-status ${quickRes.grounded?"ok":""}">${esc(quickRes.source_note)}</div><div class="off-list">${quickRes.items.map((x,i)=>`<button type="button" class="off-item" data-a="quickPick" data-i="${i}"><span><b>${esc(T(x.name_ar,x.name_en))}</b><small>${esc(x.serving_note||"")}</small></span><b>${Math.round(x.kcal)} ${T("سعرة","kcal")}</b></button>`).join("")}</div>${quickRes.sources.slice(0,3).map(s=>`<a href="${esc(s.url||s.uri||"")}" target="_blank" rel="noopener">${esc(s.title||"source")}</a>`).join(" · ")}</div>`:""}</div>`;
+  <div id="quickOut">${quickErr?`<p class="warn">${esc(quickErr)}</p><button type="button" class="go" data-a="quickRetry">🔄 ${T("أعد المحاولة","Try again")}</button>${quickDetail?`<p class="muted-note" dir="ltr" style="word-break:break-word">🛠 ${esc(quickDetail)}</p>`:""}<a class="chip" target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent(quickR+" "+quickP+" calories official")}">🌐 ${T("افتح البحث عن المنتج","Search the product online")}</a>`:""}${quickRes?`<div class="ai-box"><b>3️⃣ ${esc(quickRes.chain)} — ${T("اختار","choose")}</b><div class="ai-status ${quickRes.grounded?"ok":""}">${esc(quickRes.source_note)}</div><div class="off-list">${quickRes.items.map((x,i)=>`<button type="button" class="off-item" data-a="quickPick" data-i="${i}"><span><b>${esc(T(x.name_ar,x.name_en))}</b><small>${esc(x.serving_note||"")}</small></span><b>${Math.round(x.kcal)} ${T("سعرة","kcal")}</b></button>`).join("")}</div>${quickRes.sources.slice(0,3).map(s=>`<a href="${esc(s.url||s.uri||"")}" target="_blank" rel="noopener">${esc(s.title||"source")}</a>`).join(" · ")}</div>`:""}</div>`;
 }
 let quickAbortCtrl=null,quickSeq=0;
 async function findItem(chain,product,file,extSignal){
   const key=getGemKey();
   const model=typeof getGemModel==="function"?getGemModel():"gemini-3.8-flash";
-  const parts=[{text:`Today is ${new Date().toISOString().slice(0,10)}. A customer in the US bought ${quickKind==="drink"?"a drink or bakery item":"food"}. Place: "${chain||"read it from the photo"}". Item: "${product||"identify it from the photo"}". The text may be misspelled or in Arabic. Find the item on the current official US menu. Return ONLY JSON {"chain":"","items":[{"name_en":"","name_ar":"","category":"","kcal":0,"p":0,"c":0,"f":0,"serving_g":0,"serving_note":""}]}, best match first, at most 4. Use the restaurant's official website nutrition data when you can find it. If it is also sold as a combo or meal, add each combo option as its own item with TOTAL nutrition and list what is included in serving_note. If nothing matches, return an empty items list.`}];
+  const parts=[{text:`Today is ${new Date().toISOString().slice(0,10)}. A customer in the US bought ${quickKind==="drink"?"a drink or bakery item":"food"}. Place: "${chain||"read it from the photo"}". Item: "${product||"identify it from the photo"}". The text may be misspelled or in Arabic. Find the item on the current official US menu. Return ONLY JSON {"chain":"","items":[{"name_en":"","name_ar":"","category":"","kcal":0,"p":0,"c":0,"f":0,"serving_g":0,"serving_note":""}]}, best match first, at most 4. Use the restaurant's official website nutrition data when you can find it. If it is also sold as a combo or meal, add each combo option as its own item with TOTAL nutrition and list what is included in serving_note. If it is a build-your-own meal with no components given, return a typical estimate and say what you assumed in serving_note. serving_note must be in English. If nothing matches, return an empty items list.`}];
+  if(quickC)parts[0].text+=` The customer built this meal with: "${quickC}". Return exactly ONE item: the TOTAL of these components, and list each with its calories in serving_note.`;
   if(file){const img=await compressForGemini(file,1024,0.78);parts.push({inlineData:{mimeType:img.mimeType,data:img.base64}})}
   // Try: live web search -> estimate JSON -> simplest request
   const ask=async(web,simple)=>{
@@ -416,15 +418,15 @@ async function findItem(chain,product,file,extSignal){
   throw first;
 }
 async function runQuick(file){
-  quickR=($("#quickR")?.value||"").trim();quickP=($("#quickP")?.value||"").trim();
-  if(!file&&(!quickR||!quickP))return say(T("اختار المطعم واكتب المنتج.","Pick a place and type the item."));
+  quickR=($("#quickR")?.value||"").trim();quickP=($("#quickP")?.value||"").trim();quickC=($("#quickC")?.value||"").trim().slice(0,400);if(file)quickFile=file;else if(!$("#quickP"))return;
+  if(!file&&!quickFile&&(!quickR||!quickP))return say(T("اختار المطعم واكتب المنتج.","Pick a place and type the item."));
   if(!getGemKey())return say(T("حط مفتاح Gemini الأول من الإعدادات.","Add your Gemini key in settings first."));
   if(quickAbortCtrl){try{quickAbortCtrl.abort()}catch(e){}}
   const ctrl=new AbortController();quickAbortCtrl=ctrl;
   const mySeq=++quickSeq;
   const kind=quickKind,screen=step;quickBusy=true;quickRes=null;quickErr=quickDetail="";render();
   try{
-    const m=await findItem(quickR,quickP,file,ctrl.signal);
+    const m=await findItem(quickR,quickP,file||quickFile,ctrl.signal);
     if(mySeq!==quickSeq)return;
     if(!m.items.length)throw new Error("NONE");
     if(kind===quickKind){quickRes=m;quickR=m.chain||quickR}
@@ -438,6 +440,8 @@ async function runQuick(file){
 }
 document.addEventListener("click",e=>{
   const b=e.target.closest?.("[data-a]");if(!b)return;const a=b.dataset.a;
+  if(a==="quickGo")quickFile=null;
+  if(a==="quickRetry")runQuick();
   if(a==="quickGo")runQuick();
   if(a==="place"){quickP=$("#quickP")?.value||"";quickR=b.dataset.i;quickRes=null;quickErr="";render();$("#quickP")?.focus()}
 });
