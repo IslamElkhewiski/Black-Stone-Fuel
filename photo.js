@@ -160,7 +160,7 @@ function parseGeminiNutrition(raw){
     const unit_type=["package","bag","serving","piece","bottle","meal","sachet"].includes(unitRaw)?unitRaw:"serving";
     let serving_g=clampNum(o.serving_g||o.servingGrams||o.serving_size_g||o.grams||100,5000)||100;
     // A single small sachet never weighs more than a few grams
-    if(unit_type==="sachet"&&serving_g>10)serving_g=/sweetener|stevia|sucralose|splenda|equal|diet|zero/i.test(`${o.name_en} ${o.product}`)?1:4;
+    if(unit_type==="sachet"&&serving_g>10&&/sugar|sweetener|stevia|sucralose|splenda/i.test(`${o.name_en} ${o.product}`))serving_g=/sweetener|stevia|sucralose|splenda/i.test(`${o.name_en} ${o.product}`)?1:4;
     const servings_per_package=Math.max(0.5,clampNum(o.servings_per_package||1,100)||1);
     const package_g=clampNum(o.package_g||(serving_g*servings_per_package),10000)||serving_g;
     let kcal_100g=clampNum(o.kcal_100g??o.calories_100g??o.kcal??o.calories,902);
@@ -273,8 +273,25 @@ Return ONLY one JSON object (for several different foods on a plate use {"items"
   try{
     let text=gemText(await call([{text:prompt},imgPart],false));
     let parsed=parseGeminiNutrition(text),verified=false;
-    // Second pass: check the first answer against the photo again
-    try{
+    // Second pass only when needed: a clear label whose numbers add up is accepted at once
+    let first={};
+    try{first=JSON.parse(cleanJsonCandidate(text))||{}}catch(e){}
+    const clear=first.label_visible===true&&first.confidence==="high"&&first.pack_kind==="single"&&Number(first.label_serving_g)>0&&Number(first.label_serving_kcal)>=0&&!photoWarnings(parsed).length;
+    // Front of pack: look the product up first, and skip the second Gemini pass when it is found
+    const fb=String(first.brand||"").trim(),fp=String(first.product||"").trim(),fc=String(first.barcode||"").replace(/\D/g,"");
+    if(!first.items&&first.label_visible!==true&&fb&&fp){
+      const barcode=/^\d{8,14}$/.test(fc)?fc:"";
+      let found=await findOnOpenFoodFacts(fb,fp,barcode),source="off";
+      if(!found){found=await findOnUsda(fb,fp,barcode);source="usda"}
+      if(ctrl.signal.aborted)throw new Error("TIMEOUT");
+      if(found){
+        const base={...refinePhotoResult(parsed,first),thumb:img.dataUrl,verified:false};
+        const url=source==="usda"?`https://fdc.nal.usda.gov/food-details/${encodeURIComponent(found.code)}/nutrients`:found.code?`https://world.openfoodfacts.org/product/${encodeURIComponent(found.code)}`:"";
+        return{...base,...offToResult(found,base),source,sourceUrl:url};
+      }
+    }
+    if(clear)verified=true;
+    else try{
       const check=`Audit this JSON against the photo. Re-read the pack type, unit count, weight of ONE unit, net weight, serving size and calories. Check calories are close to 4*protein+4*carbs+9*fat. Fix every mistake and return ONLY the corrected JSON with the same keys:\n${cleanJsonCandidate(text)}`;
       const t2=gemText(await call([{text:check},imgPart],false));
       parsed=parseGeminiNutrition(t2);text=t2;verified=true;
@@ -330,13 +347,32 @@ async function findOnOpenFoodFacts(brand,product,code){
     return best&&best.s>=0.75?best.x:null;
   }catch(e){return null}
 }
+// Free second source: USDA FoodData Central branded (US) products. Values are per 100 g or ml.
+async function findOnUsda(brand,product,code){
+  if(!brand||!product)return null;
+  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),8000);
+  try{
+    const key=(typeof getUsdaKey==="function"&&getUsdaKey())||"DEMO_KEY";
+    const res=await fetch(`https://api.nal.usda.gov/fdc/v1/foods/search?api_key=${encodeURIComponent(key)}&query=${encodeURIComponent(`${brand} ${product}`)}&dataType=Branded&pageSize=15`,{signal:ctrl.signal});
+    if(!res.ok)return null;
+    const foods=(await res.json()).foods||[],digits=s=>String(s||"").replace(/\D/g,"").replace(/^0+/,"");
+    let f=code?foods.find(f=>digits(f.gtinUpc)===digits(code)&&digits(code)):null;
+    if(!f){const best=foods.map(x=>({x,s:matchScore(brand,product,`${x.brandName||""} ${x.brandOwner||""} ${x.description||""}`)})).sort((a,b)=>b.s-a.s)[0];f=best&&best.s>=0.75?best.x:null}
+    if(!f)return null;
+    const val=n=>{const m=(f.foodNutrients||[]).find(x=>String(x.nutrientNumber)===n);return m?Number(m.value)||0:null};
+    const k=val("208");
+    if(k===null)return null;
+    const srvG=/^(g|grm|ml|mlt)$/i.test(f.servingSizeUnit||"")?Number(f.servingSize)||0:0;
+    return{en:`${f.description} (${f.brandName||f.brandOwner||brand})`,k,p:val("203")||0,c:val("205")||0,f:val("204")||0,srvG,code:f.fdcId};
+  }catch(e){return null}finally{clearTimeout(timer)}
+}
 function offToResult(x,base){
   const serving_g=base.unit_type==="sachet"?base.serving_g:(x.srvG||base.serving_g),package_g=Math.max(serving_g,base.package_g||serving_g);
-  return{name_en:x.en,serving_g,package_g,kcal_100g:Math.min(902,x.k),p_100g:Math.min(100,x.p),c_100g:Math.min(100,x.c),f_100g:Math.min(100,x.f),confidence:"high"};
+  return{name_en:x.en,serving_g,package_g,kcal_100g:Math.min(902,x.k),p_100g:Math.min(100,x.p),c_100g:Math.min(100,x.c),f_100g:Math.min(100,x.f),confidence:"high",kcal_per_serving:Math.round(Math.min(902,x.k)*serving_g/100),kcal_per_package:Math.round(Math.min(902,x.k)*package_g/100)};
 }
 // Shows the user where the numbers came from
 function photoSourceHtml(gr){
-  const m={label:["✅ من ملصق المنتج","✅ Read from the label"],off:["🌐 من قاعدة Open Food Facts، طابق العبوة","🌐 From Open Food Facts, compare with your pack"],web:["🔎 من بحث جوجل","🔎 From Google Search"],estimate:["⚠️ تقدير من الصورة، صوّر ملصق القيم الغذائية للدقة","⚠️ Estimate from the photo. Snap the nutrition label for accuracy"]}[gr.source]||null;
+  const m={label:["✅ من ملصق المنتج","✅ Read from the label"],off:["🌐 من قاعدة Open Food Facts، طابق العبوة","🌐 From Open Food Facts, compare with your pack"],usda:["🇺🇸 من قاعدة USDA، طابق العبوة","🇺🇸 From the USDA database, compare with your pack"],web:["🔎 من بحث جوجل","🔎 From Google Search"],estimate:["⚠️ تقدير من الصورة، صوّر ملصق القيم الغذائية للدقة","⚠️ Estimate from the photo. Snap the nutrition label for accuracy"]}[gr.source]||null;
   if(!m)return"";
   const link=gr.sourceUrl?` · <a href="${esc(gr.sourceUrl)}" target="_blank" rel="noopener">${T("المصدر","Source")}</a>`:"";
   const label=gr.source==="estimate"?`<button type="button" class="go" data-a="gemLabel">${T("📸 صوّر ملصق القيم","📸 Snap nutrition label")}</button>`:"";
@@ -463,7 +499,7 @@ function refinePhotoResult(gr,id){
   if(unit)r.serving_g=unit;
   if(sachet){
     r.unit_type="sachet";
-    if(!unit||r.serving_g>10)r.serving_g=/sweetener|stevia|sucralose|splenda|equal|diet|zero/i.test(r.name_en)?1:4;
+    if((!unit||r.serving_g>10)&&/sugar|sweetener|stevia|sucralose|splenda/i.test(r.name_en))r.serving_g=/sweetener|stevia|sucralose|splenda/i.test(r.name_en)?1:4;
   }
   r.units=count||num(r.servings_per_package)||1;
   r.package_g=num(id.net_weight_g)||(count?count*r.serving_g:Math.max(r.serving_g,num(r.package_g)));

@@ -380,3 +380,5 @@ footer,#siteFooter{
 .fold>summary>span.badge{flex:0 0 38px;width:38px!important;height:38px!important;margin:0!important;display:grid;place-items:center}
 .fold>summary small.inside{display:block;font-weight:400;font-size:.8em;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fold>summary>span:not(.badge){min-width:0}
+
+.rp{display:inline-block}.rp img.mine{width:64px;height:64px;object-fit:cover;border-radius:12px}
